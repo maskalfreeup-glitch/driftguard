@@ -35,6 +35,19 @@ async def send_haproxy_command(socket_path: str, command: str) -> str:
         return ""
 
 
+def _parse_stat_rows(raw_output: str) -> list[dict[str, str]]:
+    """Parse HAProxy 'show stat' CSV output into header-keyed row dicts."""
+    lines = [line.strip() for line in raw_output.splitlines() if line.strip()]
+    if not lines:
+        return []
+    header_line = lines[0].lstrip("#").strip()
+    headers = [h.strip() for h in header_line.split(",")]
+    return [
+        dict(zip(headers, [p.strip() for p in line.split(",")], strict=False))
+        for line in lines[1:]
+    ]
+
+
 async def get_backend_stats(
     backend_name: str,
     socket_path: str = "/run/haproxy/admin.sock"
@@ -69,19 +82,8 @@ async def get_backend_stats(
         if not raw_output:
             return default_stats
 
-        lines = [line.strip() for line in raw_output.splitlines() if line.strip()]
-        if not lines:
-            return default_stats
-
-        header_line = lines[0].lstrip("#").strip()
-        headers = [h.strip() for h in header_line.split(",")]
-
-        matching_rows: list[dict[str, str]] = []
-        for line in lines[1:]:
-            parts = [p.strip() for p in line.split(",")]
-            row = dict(zip(headers, parts, strict=False))
-            if row.get("pxname") == backend_name:
-                matching_rows.append(row)
+        rows = _parse_stat_rows(raw_output)
+        matching_rows = [row for row in rows if row.get("pxname") == backend_name]
 
         if not matching_rows:
             logger.debug(f"No HAProxy stat rows found matching backend '{backend_name}'.")
@@ -117,14 +119,7 @@ async def can_safely_drain(socket_path: str, backend: str, server: str) -> bool:
         raw_output = await send_haproxy_command(socket_path, "show stat")
         if not raw_output:
             return True
-        lines = [line.strip() for line in raw_output.splitlines() if line.strip()]
-        if not lines:
-            return True
-        header_line = lines[0].lstrip("#").strip()
-        headers = [h.strip() for h in header_line.split(",")]
-        for line in lines[1:]:
-            parts = [p.strip() for p in line.split(",")]
-            row = dict(zip(headers, parts, strict=False))
+        for row in _parse_stat_rows(raw_output):
             if row.get("pxname") == backend and row.get("svname") == peer:
                 peer_status = row.get("status", "").upper()
                 if "MAINT" in peer_status or "DOWN" in peer_status or "DRAIN" in peer_status:

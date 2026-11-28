@@ -57,10 +57,7 @@ logging.basicConfig(
 logger = logging.getLogger("driftguard.wallet_alerts")
 
 DEFAULT_WALLET = "0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b"
-DEFAULT_WEBHOOK = (
-    "https://discord.com/api/webhooks/1561717524138172486/"
-    "4vQmKJwqohiRkzkjdj7Pf2beINtzSkxklei7_YPK92bclxsYOx0ObrGRoBbHhFKebEqa"
-)
+DEFAULT_WEBHOOK = ""
 
 CORRIDORS = {
     "ETH": {

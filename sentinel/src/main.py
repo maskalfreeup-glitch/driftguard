@@ -64,22 +64,11 @@ async def healthz(response: Response):
             "uptime_seconds": uptime,
         }
 
-    chain_status = []
-    for chain_monitor in monitor.unique_monitors().values():
-        chain_status.append({
-            "name": chain_monitor.chain.name,
-            "chain_id": chain_monitor.chain.chain_id,
-            "backend": chain_monitor.chain.backend,
-            "reference": _node_status(chain_monitor.reference),
-            "primary": _node_status(chain_monitor.primary),
-            "fallback": _node_status(chain_monitor.fallback),
-        })
-
     return {
         "status": "OK",
         "monitor_running": monitor.is_running,
         "uptime_seconds": uptime,
-        "chains": chain_status,
+        "chains": _collect_chain_statuses(),
     }
 
 
@@ -154,16 +143,6 @@ async def healthz_backup(response: Response):
 @app.get("/status", summary="Diagnostic Status Dashboard")
 async def get_status():
     """Return sanitized chain-specific health without provider URL paths or credentials."""
-    chain_status = []
-    for chain_monitor in monitor.unique_monitors().values():
-        chain_status.append({
-            "name": chain_monitor.chain.name,
-            "chain_id": chain_monitor.chain.chain_id,
-            "backend": chain_monitor.chain.backend,
-            "reference": _node_status(chain_monitor.reference),
-            "primary": _node_status(chain_monitor.primary),
-            "fallback": _node_status(chain_monitor.fallback),
-        })
     return {
         "driftguard_version": __version__,
         "uptime_seconds": round(time.time() - start_time, 1),
@@ -172,7 +151,7 @@ async def get_status():
             "failure_threshold": settings.failure_threshold,
             "recovery_threshold": settings.recovery_threshold,
         },
-        "chains": chain_status,
+        "chains": _collect_chain_statuses(),
     }
 
 
@@ -271,6 +250,21 @@ def _require_admin(authorization: str | None):
 def _endpoint_host(url: str) -> str:
     """Expose the host for diagnostics without leaking path/query API credentials."""
     return urlsplit(url).hostname or "configured"
+
+
+def _collect_chain_statuses() -> list[dict]:
+    """Return sanitized health snapshots for all configured unique chain monitors."""
+    return [
+        {
+            "name": chain_monitor.chain.name,
+            "chain_id": chain_monitor.chain.chain_id,
+            "backend": chain_monitor.chain.backend,
+            "reference": _node_status(chain_monitor.reference),
+            "primary": _node_status(chain_monitor.primary),
+            "fallback": _node_status(chain_monitor.fallback),
+        }
+        for chain_monitor in monitor.unique_monitors().values()
+    ]
 
 
 def _node_status(node):

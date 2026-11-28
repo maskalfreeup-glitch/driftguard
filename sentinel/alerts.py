@@ -472,13 +472,6 @@ class DiscordAlerter:
             **kwargs,
         )
 
-        # Reset incident tracking after recovery alert is generated
-        self.incident_start = None
-        self.trip_delta_blocks = 0
-
-        if not self.webhook_url:
-            return False
-
         active_node = node_name or self.node_name or get_node_name()
         return await self.dispatch_embed(
             title=f"✅ Consensus Recovered - {chain_name} ({active_node})",

@@ -26,10 +26,10 @@ chains:
     chain_id: 1
     backend: "be_eth"
     primary_url: "https://ethereum-rpc.publicnode.com"
-    fallback_url: "https://1rpc.io/eth"
+    fallback_url: "https://eth.drpc.org"
     reference_url: "https://rpc.flashbots.net"
     reference_fallback_urls:
-      - "https://1rpc.io/eth"
+      - "https://eth.drpc.org"
       - "https://ethereum-rpc.publicnode.com"
     drift_threshold: 4
     poll_interval: 0.2

@@ -125,10 +125,11 @@ chains:
     chain_id: 81457
     backend: "be_blast"
     primary_url: "https://blast.api.pocket.network"
-    fallback_url: "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+    fallback_url: "https://lb.routeme.sh/rpc/evm/81457"
     reference_url: "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
     reference_fallback_urls:
-      - "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+      - "https://lb.routeme.sh/rpc/evm/81457"
+      - "https://blast.api.pocket.network"
     drift_threshold: 5
     poll_interval: 0.2
     fail_open: true

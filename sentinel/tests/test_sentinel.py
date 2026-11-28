@@ -544,3 +544,122 @@ def test_adaptive_cadence_sleep_throttling():
     assert get_sleep_interval(1) == 0.10
     assert get_sleep_interval(4) == 0.10
     assert get_sleep_interval(50) == 0.10
+
+
+@pytest.mark.asyncio
+async def test_gateway_layer_summary_separates_gate_and_origin(monkeypatch, tmp_path):
+    from sentinel.src.haproxy_client import get_gateway_layer_summary
+
+    sock = tmp_path / "admin.sock"
+    sock.write_text("")
+    mock_csv = (
+        "# pxname,svname,scur,stot,econ,eresp,hrsp_2xx,hrsp_4xx,hrsp_5xx\n"
+        "fe_rpc,FRONTEND,2,1000,0,0,900,100,0\n"
+        "be_arb,BACKEND,1,500,0,0,480,20,0\n"
+        "be_eth,BACKEND,1,400,0,0,420,10,0\n"
+        "be_sentinel,BACKEND,0,50,0,0,50,0,0\n"
+    )
+    monkeypatch.setattr(
+        "sentinel.src.haproxy_client.send_haproxy_command",
+        AsyncMock(return_value=mock_csv),
+    )
+
+    summary = await get_gateway_layer_summary(str(sock))
+    assert summary["origin_rpc"]["responses_2xx"] == 900
+    assert summary["origin_rpc"]["upstream_4xx"] == 30
+    assert summary["origin_rpc"]["origin_5xx"] == 0
+    assert summary["origin_rpc"]["availability_pct"] == 100.0
+    assert summary["edge_gate"]["gate_4xx"] == 70
+
+
+@pytest.mark.asyncio
+async def test_public_status_endpoint_is_cached_and_sanitized(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from sentinel.src import main as sentinel_main
+
+    sentinel_main._status_cache_payload = None
+    sentinel_main._status_cache_expires_at = 0.0
+
+    mock_summary = AsyncMock(
+        return_value={
+            "origin_rpc": {
+                "responses_2xx": 1000,
+                "upstream_4xx": 25,
+                "origin_5xx": 0,
+                "connection_errors": 0,
+                "response_errors": 0,
+                "availability_pct": 100.0,
+            },
+            "edge_gate": {"gate_4xx": 400},
+        }
+    )
+    monkeypatch.setattr(sentinel_main, "get_gateway_layer_summary", mock_summary)
+
+    with TestClient(sentinel_main.app) as client:
+        resp1 = client.get("/status")
+        resp2 = client.get("/status")
+
+    assert resp1.status_code == 200
+    assert resp1.headers.get("cache-control") == "public, max-age=10"
+    assert mock_summary.await_count == 1
+    body = resp1.json()
+    assert body == resp2.json()
+    assert "summary" in body
+    assert body["telemetry"]["edge_gate"]["gate_4xx"] == 400
+    assert body["telemetry"]["origin_rpc"]["origin_5xx"] == 0
+    assert body["chains"]
+    first = body["chains"][0]
+    assert "failover_ready" in first
+    assert "url" not in first["primary"]
+    assert "127.0.0.1" not in resp1.text
+
+
+@pytest.mark.asyncio
+async def test_fallback_probe_429_preserves_failover_readiness(monkeypatch):
+    from sentinel.alerts import DiscordAlerter
+    from sentinel.src.config import ChainConfig
+    from sentinel.src.monitor import ChainMonitor
+    from sentinel.src.rpc_client import NodeSample, RpcClient
+    from sentinel.src.storage import StorageEngine
+
+    chain = ChainConfig(
+        name="blast",
+        chain_id=81457,
+        backend="be_blast",
+        primary_url="https://blast.api.pocket.network",
+        fallback_url="https://lb.routeme.sh/rpc/evm/81457",
+        reference_url="https://api-blast-mainnet-archive.n.dwellir.com/demo",
+        fail_open=True,
+    )
+    storage = StorageEngine(redis_url="redis://invalid-host:6379/0", timeout=0.1)
+    rpc = RpcClient()
+    cm = ChainMonitor(
+        chain=chain,
+        rpc_client=rpc,
+        storage=storage,
+        alerter=DiscordAlerter(webhook_url=""),
+        socket_path="/tmp/nonexistent.sock",
+        failure_threshold=2,
+        recovery_threshold=2,
+    )
+    cm.fallback.status = "HEALTHY"
+    cm.fallback.current_haproxy_state = "ready"
+
+    set_state = AsyncMock(return_value=True)
+    monkeypatch.setattr("sentinel.src.monitor.set_server_state", set_state)
+
+    rate_limited = NodeSample(
+        endpoint=chain.fallback_url,
+        block_number=None,
+        is_syncing=False,
+        latency_ms=20.0,
+        error="ValueError: eth_chainId returned HTTP 429",
+        timestamp=time.time(),
+    )
+    for _ in range(3):
+        await cm._evaluate_node(cm.fallback, rate_limited, 43500000, time.time())
+
+    assert set_state.await_count == 0
+    assert cm.fallback.consecutive_failures == 0
+    await rpc.close()

@@ -314,8 +314,14 @@ class ChainMonitor:
             is_faulty = True
             reason = f"Simulated fault: {self.simulated_fault}"
         elif sample.error or sample.block_number is None:
-            is_faulty = True
-            reason = f"Unreachable: {sample.error}"
+            err_msg = sample.error or ""
+            if node is self.fallback and ("429" in err_msg or "rate limit" in err_msg.lower()):
+                # Do not drain fallback pool into MAINT due to Sentinel probe rate-limiting
+                is_faulty = False
+                reason = "Probe rate-limited (HTTP 429); fallback routing preserved"
+            else:
+                is_faulty = True
+                reason = f"Unreachable: {sample.error}"
         elif sample.is_syncing:
             is_faulty = True
             reason = "Node is actively syncing"

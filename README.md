@@ -93,23 +93,37 @@ x-upstream: primary
 {"jsonrpc":"2.0","id":1,"result":"0x..."}
 ```
 
-### C. Sentinel Health & Consensus State Verification
+### C. Public Read-Only Status, Sentinel Health & Telemetry Verification
 
-Verifies background node polling and chain drift states via the Sentinel API:
+Reviewers and frontends (including [`maskal.space`](https://maskal.space)) can inspect live, sanitized gateway health without accessing internal ports (`:8404` / `:8000`) or private credentials. `https://rpc.driftguard.live/status` returns CORS-enabled (`*`), 10-second cached JSON containing per-chain `failover_ready` states and separated `origin_rpc` vs. `edge_gate` counts:
 
 ```bash
-# Query live consensus monitor state
+# Public read-only status summary (cached 10s TTL, rate-limited, no internal IPs or keys)
+curl -s https://rpc.driftguard.live/status | jq '{status, summary, telemetry}'
+
+# Query live per-node consensus probes
 curl -s https://rpc.driftguard.live/healthz | jq .
 ```
 
-### D. Automated Chaos & Failover Verification (Local Drill)
+### D. Automated CI, Chaos & Failover Verification
 
-To verify zero dropped requests during an active upstream provider blackout:
+Every push and PR to `main` is verified by two GitHub Actions workflows:
+- **CI (`.github/workflows/ci.yml`):** Ruff & Flake8 lints, Sentinel Python unit tests (`pytest sentinel/tests/ -v`), HAProxy config syntax validation (`haproxy -c`), Docker Compose config/build validation, and a live stack smoke test (`/healthz`, `GET /`, `POST /arb`).
+- **Chaos Acceptance Tests (`.github/workflows/test.yml`):** Go quorum & hysteresis FSM unit tests (`go test -v ./...`) and the deterministic 200–400 req/s chaos benchmark (`make test-chaos`).
 
 ```bash
+# Local failover verification drill
 cd ~/driftguard
 ./scripts/test_failover.sh
 ```
+
+---
+
+## 🌐 Multi-Chain Ecosystem & Live Snapshot
+
+- **Public Gateway Routes (`https://rpc.driftguard.live`):** `/arb` (Arbitrum One), `/nova` (Arbitrum Nova), `/eth` (Ethereum), `/base` (Base), `/op` (Optimism), `/pol` (Polygon), `/bsc` (BSC), `/avax` (Avalanche C-Chain), `/linea` (Linea), `/scroll` (Scroll), `/zksync` (zkSync Era), `/blast` (Blast), `/mantle` (Mantle), `/sonic` (Sonic), plus `/status` and `/healthz`.
+- **Ethereum Chain Registry Submission:** [`ethereum-lists/chains` PR #9090](https://github.com/ethereum-lists/chains/pull/9090) (`Add DriftGuard high-availability RPC endpoints for 14 EVM chains`).
+- **Live Post-Fix Telemetry Snapshot:** See [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) for separated `origin-rpc` (`99.626%` steady-state availability, `0` `502`/`503` errors) vs. `edge-gate` (`403`/`429`) metrics.
 
 ---
 
@@ -482,6 +496,8 @@ make test
 ## 🤝 Ecosystem & Pilot Partners
 
 - **Grant Application Dossier:** Read the official Arbitrum Foundation grant application in [`ARBITRUM_GRANT_PROPOSAL.md`](ARBITRUM_GRANT_PROPOSAL.md).
+- **Live Telemetry & Reliability Snapshot:** Review separated `origin-rpc` vs. `edge-gate` metrics in [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) and live [`https://rpc.driftguard.live/status`](https://rpc.driftguard.live/status).
+- **Ethereum Chain Registry PR:** [`ethereum-lists/chains#9090`](https://github.com/ethereum-lists/chains/pull/9090).
 - **Pilot Partner LOI:** Review the ecosystem evaluation record in [`docs/PILOT_PARTNER_LOI.md`](docs/PILOT_PARTNER_LOI.md).
 - **Production Incident Ledger:** Review the continuous consensus desync triage records across Arbitrum One, Nova, and Sepolia in [`docs/reports/INCIDENT_LEDGER.md`](docs/reports/INCIDENT_LEDGER.md).
 - **Incident Post-Mortem:** Read the October 4, 2026 14-block desync engineering report in [`docs/reports/INCIDENT_2026-10-04_ARBITRUM_DESYNC.md`](docs/reports/INCIDENT_2026-10-04_ARBITRUM_DESYNC.md).

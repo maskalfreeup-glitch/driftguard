@@ -6,12 +6,13 @@ from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import FastAPI, Header, HTTPException, Query, Response, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from sentinel import __version__
 
 from .config import settings
+from .haproxy_client import get_gateway_layer_summary
 from .monitor import DriftMonitor
 from .storage import StorageEngine
 
@@ -29,6 +30,9 @@ storage = StorageEngine(
 )
 monitor = DriftMonitor(config=settings, storage=storage)
 start_time = time.time()
+_STATUS_CACHE_TTL_SECONDS = 10.0
+_status_cache_payload: dict | None = None
+_status_cache_expires_at: float = 0.0
 
 
 @asynccontextmanager
@@ -142,17 +146,42 @@ async def healthz_backup(response: Response):
 
 @app.get("/status", summary="Diagnostic Status Dashboard")
 async def get_status():
-    """Return sanitized chain-specific health without provider URL paths or credentials."""
-    return {
+    """Return cached, sanitized chain health, failover readiness, and separated edge-gate vs origin telemetry."""
+    global _status_cache_payload, _status_cache_expires_at
+    now = time.monotonic()
+    if _status_cache_payload is not None and now < _status_cache_expires_at:
+        return JSONResponse(content=_status_cache_payload, headers={"Cache-Control": "public, max-age=10"})
+
+    chains = _collect_chain_statuses()
+    healthy_chains = sum(
+        1 for c in chains if c["primary"]["status"] == "HEALTHY" and c["fallback"]["status"] == "HEALTHY"
+    )
+    failover_ready_chains = sum(1 for c in chains if c["failover_ready"])
+    degraded_chains = sum(1 for c in chains if not c["service_available"])
+    telemetry = await get_gateway_layer_summary(settings.haproxy_socket_path)
+
+    payload = {
+        "status": "READY" if monitor.is_healthy else "DEGRADED",
         "driftguard_version": __version__,
         "uptime_seconds": round(time.time() - start_time, 1),
+        "cache_ttl_seconds": int(_STATUS_CACHE_TTL_SECONDS),
+        "summary": {
+            "total_chains": len(chains),
+            "healthy_chains": healthy_chains,
+            "failover_ready_chains": failover_ready_chains,
+            "degraded_chains": degraded_chains,
+        },
+        "telemetry": telemetry,
         "configuration": {
             "max_reference_age_seconds": settings.max_reference_age,
             "failure_threshold": settings.failure_threshold,
             "recovery_threshold": settings.recovery_threshold,
         },
-        "chains": _collect_chain_statuses(),
+        "chains": chains,
     }
+    _status_cache_payload = payload
+    _status_cache_expires_at = now + _STATUS_CACHE_TTL_SECONDS
+    return JSONResponse(content=payload, headers={"Cache-Control": "public, max-age=10"})
 
 
 @app.get("/history", summary="Telemetry History")
@@ -259,6 +288,14 @@ def _collect_chain_statuses() -> list[dict]:
             "name": chain_monitor.chain.name,
             "chain_id": chain_monitor.chain.chain_id,
             "backend": chain_monitor.chain.backend,
+            "failover_ready": (
+                chain_monitor.primary.status == "HEALTHY"
+                and chain_monitor.fallback.status == "HEALTHY"
+            ),
+            "service_available": (
+                chain_monitor.primary.status == "HEALTHY"
+                or chain_monitor.fallback.status == "HEALTHY"
+            ),
             "reference": _node_status(chain_monitor.reference),
             "primary": _node_status(chain_monitor.primary),
             "fallback": _node_status(chain_monitor.fallback),

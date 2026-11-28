@@ -663,3 +663,16 @@ async def test_fallback_probe_429_preserves_failover_readiness(monkeypatch):
     assert set_state.await_count == 0
     assert cm.fallback.consecutive_failures == 0
     await rpc.close()
+
+
+def test_robinhood_chains_configured_in_yaml():
+    from sentinel.src.config import load_chains_config
+
+    chains = {chain.name: chain for chain in load_chains_config("sentinel/config/chains.yaml")}
+    assert len(chains) == 16
+    assert chains["robinhood"].chain_id == 4663
+    assert chains["robinhood"].expected_chain_id_hex == "0x1237"
+    assert chains["robinhood"].backend == "be_robinhood"
+    assert chains["robinhood-testnet"].chain_id == 46630
+    assert chains["robinhood-testnet"].expected_chain_id_hex == "0xb626"
+    assert chains["robinhood-testnet"].backend == "be_robinhood_testnet"

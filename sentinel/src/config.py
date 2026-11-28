@@ -56,6 +56,7 @@ class ChainConfig(BaseModel):
 
     name: str
     chain_id: int
+    expected_chain_id_hex: str | None = None
     backend: str
     primary_url: str
     fallback_url: str
@@ -69,6 +70,12 @@ class ChainConfig(BaseModel):
     def validate_identity_and_urls(self):
         if self.chain_id <= 0 or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.backend):
             raise ValueError("chain_id must be positive and backend must be an HAProxy identifier")
+        if self.expected_chain_id_hex is not None:
+            if (
+                not re.fullmatch(r"0x[0-9a-fA-F]+", self.expected_chain_id_hex)
+                or int(self.expected_chain_id_hex, 16) != self.chain_id
+            ):
+                raise ValueError("expected_chain_id_hex must match hex(chain_id)")
         for field_name in ("primary_url", "fallback_url", "reference_url"):
             val = getattr(self, field_name)
             parsed_url = urlsplit(val or "")

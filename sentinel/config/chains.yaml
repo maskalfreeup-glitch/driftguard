@@ -155,3 +155,27 @@ chains:
       - "https://rpc.soniclabs.com"
     drift_threshold: 8
     poll_interval: 0.2
+  - name: "robinhood"
+    chain_id: 4663
+    expected_chain_id_hex: "0x1237"
+    backend: "be_robinhood"
+    primary_url: "https://robinhood.api.pocket.network"
+    fallback_url: "https://robinhood-rpc.publicnode.com"
+    reference_url: "https://rpc.mainnet.chain.robinhood.com"
+    reference_fallback_urls:
+      - "https://4663.rpc.thirdweb.com"
+      - "https://robinhood-rpc.publicnode.com"
+    drift_threshold: 5
+    poll_interval: 0.2
+  - name: "robinhood-testnet"
+    chain_id: 46630
+    expected_chain_id_hex: "0xb626"
+    backend: "be_robinhood_testnet"
+    primary_url: "https://46630.rpc.thirdweb.com"
+    fallback_url: "https://rpc.testnet.chain.robinhood.com"
+    reference_url: "https://robinhood-sepolia-rpc.publicnode.com"
+    reference_fallback_urls:
+      - "https://robinhood-testnet.drpc.org"
+      - "https://rpc.testnet.chain.robinhood.com"
+    drift_threshold: 5
+    poll_interval: 0.2

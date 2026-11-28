@@ -121,9 +121,9 @@ cd ~/driftguard
 
 ## 🌐 Multi-Chain Ecosystem & Live Snapshot
 
-- **Public Gateway Routes (`https://rpc.driftguard.live`):** `/arb` (Arbitrum One), `/nova` (Arbitrum Nova), `/eth` (Ethereum), `/base` (Base), `/op` (Optimism), `/pol` (Polygon), `/bsc` (BSC), `/avax` (Avalanche C-Chain), `/linea` (Linea), `/scroll` (Scroll), `/zksync` (zkSync Era), `/blast` (Blast), `/mantle` (Mantle), `/sonic` (Sonic), plus `/status` and `/healthz`.
-- **Ethereum Chain Registry Submission:** [`ethereum-lists/chains` PR #9090](https://github.com/ethereum-lists/chains/pull/9090) (`Add DriftGuard high-availability RPC endpoints for 14 EVM chains`).
-- **Live Post-Fix Telemetry Snapshot:** See [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) for separated `origin-rpc` (`99.626%` steady-state availability, `0` `502`/`503` errors) vs. `edge-gate` (`403`/`429`) metrics.
+- **Public Gateway Routes (16 EVM Networks at `https://rpc.driftguard.live`):** `/arb` (Arbitrum One), `/nova` (Arbitrum Nova), `/eth` (Ethereum), `/base` (Base), `/op` (Optimism), `/pol` (Polygon), `/bsc` (BSC), `/avax` (Avalanche C-Chain), `/linea` (Linea), `/scroll` (Scroll), `/zksync` (zkSync Era), `/blast` (Blast), `/mantle` (Mantle), `/sonic` (Sonic), `/robinhood` (Robinhood Chain Mainnet, `4663`), `/robinhood-testnet` (Robinhood Chain Testnet, `46630`), plus `/status` and `/healthz`.
+- **Ethereum Chain Registry Submission:** [`ethereum-lists/chains` PR #9090](https://github.com/ethereum-lists/chains/pull/9090) (`Add DriftGuard high-availability RPC endpoints for 14 EVM chains`, now expanded to 16 networks with Robinhood Chain Mainnet & Testnet).
+- **Live Post-Fix Telemetry Snapshot:** See [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) for live 16-chain readiness and separated `origin-rpc` (`100.0%` HAProxy origin availability, `0` `502`/`503` errors) vs. `edge-gate` (`403`/`429`) metrics.
 
 ---
 

@@ -13,8 +13,8 @@ chains:
   - name: "arbitrum-nova"
     chain_id: 42170
     backend: "be_nova"
-    primary_url: "https://nova.arbitrum.io/rpc"
-    fallback_url: "https://arbitrum-nova-rpc.publicnode.com"
+    primary_url: "https://arbitrum-nova-rpc.publicnode.com"
+    fallback_url: "https://arbitrum-nova.drpc.org"
     reference_url: "https://arbitrum-nova.drpc.org"
     reference_fallback_urls:
       - "https://arbitrum-nova-rpc.publicnode.com"
@@ -22,14 +22,135 @@ chains:
     drift_threshold: 4
     poll_interval: 0.2
     fail_open: true
-  - name: "arbitrum-sepolia"
-    chain_id: 421614
-    backend: "be_arb_sepolia"
-    primary_url: "https://sepolia-rollup.arbitrum.io/rpc"
-    fallback_url: "https://arbitrum-sepolia-rpc.publicnode.com"
-    reference_url: "https://arbitrum-sepolia.drpc.org"
+  - name: "ethereum"
+    chain_id: 1
+    backend: "be_eth"
+    primary_url: "https://ethereum-rpc.publicnode.com"
+    fallback_url: "https://1rpc.io/eth"
+    reference_url: "https://rpc.flashbots.net"
     reference_fallback_urls:
-      - "https://arbitrum-sepolia-rpc.publicnode.com"
-      - "https://sepolia-rollup.arbitrum.io/rpc"
+      - "https://1rpc.io/eth"
+      - "https://ethereum-rpc.publicnode.com"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "base"
+    chain_id: 8453
+    backend: "be_base"
+    primary_url: "https://base-rpc.publicnode.com"
+    fallback_url: "https://mainnet.base.org"
+    reference_url: "https://1rpc.io/base"
+    reference_fallback_urls:
+      - "https://1rpc.io/base"
+      - "https://mainnet.base.org"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "optimism"
+    chain_id: 10
+    backend: "be_op"
+    primary_url: "https://optimism-rpc.publicnode.com"
+    fallback_url: "https://mainnet.optimism.io"
+    reference_url: "https://1rpc.io/op"
+    reference_fallback_urls:
+      - "https://1rpc.io/op"
+      - "https://mainnet.optimism.io"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "polygon"
+    chain_id: 137
+    backend: "be_pol"
+    primary_url: "https://polygon-bor-rpc.publicnode.com"
+    fallback_url: "https://polygon.drpc.org"
+    reference_url: "https://1rpc.io/matic"
+    reference_fallback_urls:
+      - "https://1rpc.io/matic"
+      - "https://polygon.drpc.org"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "bsc"
+    chain_id: 56
+    backend: "be_bsc"
+    primary_url: "https://bsc-dataseed.bnbchain.org"
+    fallback_url: "https://bsc-rpc.publicnode.com"
+    reference_url: "https://1rpc.io/bnb"
+    reference_fallback_urls:
+      - "https://bsc-rpc.publicnode.com"
+      - "https://bsc-dataseed.bnbchain.org"
+    drift_threshold: 5
+    poll_interval: 0.2
+  - name: "avax"
+    chain_id: 43114
+    backend: "be_avax"
+    primary_url: "https://api.avax.network/ext/bc/C/rpc"
+    fallback_url: "https://avalanche-c-chain-rpc.publicnode.com"
+    reference_url: "https://1rpc.io/avax/c"
+    reference_fallback_urls:
+      - "https://avalanche-c-chain-rpc.publicnode.com"
+      - "https://api.avax.network/ext/bc/C/rpc"
     drift_threshold: 6
+    poll_interval: 0.2
+  - name: "linea"
+    chain_id: 59144
+    backend: "be_linea"
+    primary_url: "https://rpc.linea.build"
+    fallback_url: "https://linea-rpc.publicnode.com"
+    reference_url: "https://1rpc.io/linea"
+    reference_fallback_urls:
+      - "https://linea-rpc.publicnode.com"
+      - "https://rpc.linea.build"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "scroll"
+    chain_id: 534352
+    backend: "be_scroll"
+    primary_url: "https://rpc.scroll.io"
+    fallback_url: "https://scroll-rpc.publicnode.com"
+    reference_url: "https://1rpc.io/scroll"
+    reference_fallback_urls:
+      - "https://scroll-rpc.publicnode.com"
+      - "https://rpc.scroll.io"
+    drift_threshold: 4
+    poll_interval: 0.2
+  - name: "zksync"
+    chain_id: 324
+    backend: "be_zksync"
+    primary_url: "https://mainnet.era.zksync.io"
+    fallback_url: "https://zksync.drpc.org"
+    reference_url: "https://1rpc.io/zksync2-era"
+    reference_fallback_urls:
+      - "https://zksync.drpc.org"
+      - "https://mainnet.era.zksync.io"
+    drift_threshold: 5
+    poll_interval: 0.2
+  - name: "blast"
+    chain_id: 81457
+    backend: "be_blast"
+    primary_url: "https://blast.api.pocket.network"
+    fallback_url: "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+    reference_url: "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+    reference_fallback_urls:
+      - "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+    drift_threshold: 5
+    poll_interval: 0.2
+    fail_open: true
+  - name: "mantle"
+    chain_id: 5000
+    backend: "be_mantle"
+    primary_url: "https://rpc.mantle.xyz"
+    fallback_url: "https://mantle-rpc.publicnode.com"
+    reference_url: "https://mantle.drpc.org"
+    reference_fallback_urls:
+      - "https://mantle-rpc.publicnode.com"
+      - "https://rpc.mantle.xyz"
+    drift_threshold: 5
+    poll_interval: 0.2
+  - name: "sonic"
+    chain_id: 146
+    backend: "be_sonic"
+    primary_url: "https://rpc.soniclabs.com"
+    fallback_url: "https://sonic-rpc.publicnode.com"
+    reference_url: "https://1rpc.io/sonic"
+    reference_fallback_urls:
+      - "https://sonic-rpc.publicnode.com"
+      - "https://rpc.soniclabs.com"
+    drift_threshold: 8
     poll_interval: 0.2

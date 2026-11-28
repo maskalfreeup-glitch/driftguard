@@ -15,7 +15,7 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 
 def load_env_file(filepath: str):
@@ -57,7 +57,10 @@ logging.basicConfig(
 logger = logging.getLogger("driftguard.wallet_alerts")
 
 DEFAULT_WALLET = "0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b"
-DEFAULT_WEBHOOK = "https://discord.com/api/webhooks/1561717524138172486/4vQmKJwqohiRkzkjdj7Pf2beINtzSkxklei7_YPK92bclxsYOx0ObrGRoBbHhFKebEqa"
+DEFAULT_WEBHOOK = (
+    "https://discord.com/api/webhooks/1561717524138172486/"
+    "4vQmKJwqohiRkzkjdj7Pf2beINtzSkxklei7_YPK92bclxsYOx0ObrGRoBbHhFKebEqa"
+)
 
 CORRIDORS = {
     "ETH": {
@@ -229,7 +232,7 @@ class WalletAlertDaemon:
         tasks = [self.fetch_corridor_balance(k) for k in CORRIDORS.keys()]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
-        for chain_key, result in zip(CORRIDORS.keys(), results):
+        for chain_key, result in zip(CORRIDORS.keys(), results, strict=True):
             if isinstance(result, int):
                 current_balances[chain_key] = result
                 prev = self.balances.get(chain_key)
@@ -257,7 +260,10 @@ class WalletAlertDaemon:
 
         payload = {
             "username": "DriftGuard Yield Sentinel",
-            "avatar_url": "https://raw.githubusercontent.com/maskalfreeup-glitch/driftguard/main/docs/assets/shield.png",
+            "avatar_url": (
+                "https://raw.githubusercontent.com/maskalfreeup-glitch/"
+                "driftguard/main/docs/assets/shield.png"
+            ),
             "embeds": [
                 {
                     "title": "💰 MEV Rebate / Deposit Detected",
@@ -320,7 +326,10 @@ class WalletAlertDaemon:
 
         payload = {
             "username": "DriftGuard Yield Sentinel",
-            "avatar_url": "https://raw.githubusercontent.com/maskalfreeup-glitch/driftguard/main/docs/assets/shield.png",
+            "avatar_url": (
+                "https://raw.githubusercontent.com/maskalfreeup-glitch/"
+                "driftguard/main/docs/assets/shield.png"
+            ),
             "embeds": [
                 {
                     "title": "🟢 DriftGuard Wallet & Yield Sentinel Online",

@@ -224,6 +224,17 @@ class ChainMonitor:
         await self._evaluate_node(self.primary, p_res, reference_head, now)
         await self._evaluate_node(self.fallback, f_res, reference_head, now)
 
+        # Critical dual-upstream outage check: both primary and fallback UNHEALTHY
+        if self.primary.status == "UNHEALTHY" and self.fallback.status == "UNHEALTHY":
+            await self.alerter.send_critical_outage(
+                chain_name=self.chain.name,
+                chain_id=self.chain.chain_id,
+                backend=self.chain.backend,
+                primary_reason=self.primary.reason,
+                fallback_reason=self.fallback.reason,
+                canonical_head=reference_head,
+            )
+
     async def _evaluate_node_fail_open(self, node: NodeState, sample_or_exc: Any, timestamp: int):
         """
         Fail-Open Evaluator:
@@ -351,6 +362,15 @@ class ChainMonitor:
                             f"[FAIL-OPEN GUARDRAIL] Refusing to drain {self.chain.backend}/{server}: "
                             f"peer {peer_node.name} is already in maint. Preserving routing."
                         )
+                        # Critical dual-upstream outage: peer is down and this node is also failing
+                        await self.alerter.send_critical_outage(
+                            chain_name=self.chain.name,
+                            chain_id=self.chain.chain_id,
+                            backend=self.chain.backend,
+                            primary_reason=self.primary.reason,
+                            fallback_reason=self.fallback.reason,
+                            canonical_head=reference_block,
+                        )
                     else:
                         t0 = time.perf_counter()
                         drained = await set_server_state(self.socket_path, self.chain.backend, server, "maint")
@@ -368,7 +388,7 @@ class ChainMonitor:
                     )
                     self.incident_start = time.time()
                     self.trip_delta_blocks = drift
-                    # Dispatch Discord incident embed with live HAProxy traffic stats & drain latency
+                    # Dispatch incident notification (silenced for routine single-node drift by DiscordAlerter)
                     await self.alerter.send_drift_tripped(
                         chain_name=self.chain.name,
                         chain_id=self.chain.chain_id,
@@ -391,7 +411,7 @@ class ChainMonitor:
                         f"\033[92m[RECOVERY] [{self.chain.name}] Node '{node.name}' restored to HEALTHY! "
                         f"Successes: {node.consecutive_successes}\033[0m"
                     )
-                    # Dispatch Discord recovery embed
+                    # Dispatch recovery notification (silenced for routine recoveries in production by DiscordAlerter)
                     await self.alerter.send_consensus_recovered(
                         chain_name=self.chain.name,
                         backend=self.chain.backend,

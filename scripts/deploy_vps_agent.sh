@@ -36,6 +36,16 @@ echo "=========================================================="
 echo "--> Uploading vps_agent.sh to ${TARGET}..."
 scp -o ConnectTimeout=10 "${SCRIPT_DIR}/vps_agent.sh" "${TARGET}:/tmp/vps_agent.sh"
 
+# Set architecture-aware thresholds
+CPU_WARN=1.8
+CPU_CRIT=3.0
+CONTAINERS="driftguard-sentinel driftguard-haproxy driftguard-redis"
+if [[ "${TARGET}" == *"node3"* ]] || [[ "${TARGET}" == *"ampere"* ]]; then
+    CPU_WARN=3.5
+    CPU_CRIT=5.0
+    CONTAINERS="driftguard-sentinel driftguard-proxy driftguard-redis driftguard-x402"
+fi
+
 # 2. Configure environment, permissions, and systemd timers on remote host
 echo "--> Configuring systemd services and timers on ${TARGET}..."
 ssh -o ConnectTimeout=10 "${TARGET}" << EOF
@@ -44,15 +54,16 @@ sudo chmod +x /usr/local/bin/vps_agent.sh
 
 # Write configuration
 sudo mkdir -p /etc
-cat << 'ENVFILE' | sudo tee /etc/vps_agent.env > /dev/null
+cat << ENVFILE | sudo tee /etc/vps_agent.env > /dev/null
 NODE_NAME="${TARGET}"
 DISCORD_VPS_WEBHOOK_URL="${WEBHOOK_URL}"
 RAM_WARN_PCT=80
 RAM_CRIT_PCT=90
 DISK_WARN_PCT=85
 DISK_CRIT_PCT=92
-CPU_WARN_LOAD=1.8
-CPU_CRIT_LOAD=3.0
+CPU_WARN_LOAD=${CPU_WARN}
+CPU_CRIT_LOAD=${CPU_CRIT}
+CONTAINERS_TO_CHECK="${CONTAINERS}"
 ENVFILE
 sudo chmod 644 /etc/vps_agent.env
 

@@ -279,3 +279,95 @@ async def test_routing_transition_reflects_node_role():
     p_back = alerter.build_drift_tripped_payload(node_role="backup")
     fields_back = {f["name"]: f["value"] for f in p_back["embeds"][0]["fields"]}
     assert fields_back["Routing Transition"] == "fallback: DRAIN (0%) -> primary: ACTIVE (100%)"
+
+
+@pytest.mark.asyncio
+async def test_routine_drift_alerts_silenced_in_production():
+    dispatched = []
+
+    def mock_handler(request: httpx.Request):
+        dispatched.append(json.loads(request.content))
+        return httpx.Response(204)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(mock_handler))
+    # Production webhook URL (without "mock" in the URL)
+    alerter = DiscordAlerter(webhook_url="https://discord.com/api/webhooks/prod/alerts", client=client)
+    assert alerter.enable_routine_alerts is False
+
+    # Routine drift tripped should be silenced
+    res1 = await alerter.send_drift_tripped(
+        chain_name="Arbitrum One",
+        chain_id=42161,
+        backend="be_arb",
+        canonical_head=100,
+        primary_head=95,
+        delta_blocks=5,
+    )
+    assert res1 is False
+    assert len(dispatched) == 0
+
+    # Routine consensus recovered should be silenced
+    res2 = await alerter.send_consensus_recovered(
+        chain_name="Arbitrum One",
+        backend="be_arb",
+    )
+    assert res2 is False
+    assert len(dispatched) == 0
+
+    await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_critical_dual_outage_alert_and_15m_cooldown():
+    dispatched = []
+
+    def mock_handler(request: httpx.Request):
+        dispatched.append(json.loads(request.content))
+        return httpx.Response(204)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(mock_handler))
+    alerter = DiscordAlerter(webhook_url="https://discord.com/api/webhooks/prod/alerts", client=client)
+
+    # First critical dual-upstream outage alert
+    res1 = await alerter.send_critical_outage(
+        chain_name="Base",
+        chain_id=8453,
+        backend="be_base",
+        primary_reason="Connection refused (100% packet loss)",
+        fallback_reason="HTTP 502 Bad Gateway",
+        canonical_head=20000000,
+        now=1000.0,
+    )
+    assert res1 is True
+    assert len(dispatched) == 1
+    embed = dispatched[0]["embeds"][0]
+    assert "CRITICAL DUAL-UPSTREAM OUTAGE" in embed["title"]
+    assert embed["color"] == 0x992D22
+
+    # Second alert within 15 minutes (900 seconds) must be suppressed
+    res2 = await alerter.send_critical_outage(
+        chain_name="Base",
+        chain_id=8453,
+        backend="be_base",
+        primary_reason="Connection refused (100% packet loss)",
+        fallback_reason="HTTP 502 Bad Gateway",
+        canonical_head=20000050,
+        now=1500.0,  # 500s later (< 900s)
+    )
+    assert res2 is False
+    assert len(dispatched) == 1  # No additional message sent
+
+    # Third alert after 15 minutes (e.g. 1901.0 > 1000.0 + 900.0) should fire
+    res3 = await alerter.send_critical_outage(
+        chain_name="Base",
+        chain_id=8453,
+        backend="be_base",
+        primary_reason="Connection refused (100% packet loss)",
+        fallback_reason="HTTP 502 Bad Gateway",
+        canonical_head=20000100,
+        now=1901.0,
+    )
+    assert res3 is True
+    assert len(dispatched) == 2
+
+    await client.aclose()

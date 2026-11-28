@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DriftGuard // High-Availability Multi-Chain EVM RPC Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090E;
+      --card-bg: rgba(15, 20, 31, 0.85);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-hover: rgba(16, 185, 129, 0.35);
+      --primary: #10B981;
+      --primary-light: #34D399;
+      --primary-dim: rgba(16, 185, 129, 0.12);
+      --primary-glow: rgba(16, 185, 129, 0.25);
+      --secondary: #8B5CF6;
+      --secondary-dim: rgba(139, 92, 246, 0.12);
+      --cyan: #06B6D4;
+      --cyan-dim: rgba(6, 182, 212, 0.12);
+      --text: #F9FAFB;
+      --text-muted: #9CA3AF;
+      --text-subtle: #6B7280;
+      --code-bg: #0B0E14;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient atmospheric glow */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.09), transparent 55%),
+        radial-gradient(circle at 85% 60%, rgba(139, 92, 246, 0.05), transparent 45%),
+        radial-gradient(circle at 15% 40%, rgba(6, 182, 212, 0.04), transparent 40%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+      width: 100%;
+    }
+
+    /* Typography Hierarchy */
+    h1, h2, h3, .section-title, .tier-title {
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Header & Asymmetric Rule-of-Thirds Grid */
+    header {
+      padding-bottom: 3rem;
+      margin-bottom: 3.5rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: start;
+    }
+
+    .hero-main {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .badge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .badge-emerald {
+      background: var(--primary-dim);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--primary-light);
+    }
+
+    .badge-purple {
+      background: var(--secondary-dim);
+      border-color: rgba(139, 92, 246, 0.3);
+      color: #C084FC;
+    }
+
+    .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      animation: pulse-glow 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .hero-title {
+      font-size: 2.65rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #FFFFFF;
+      margin-bottom: 1rem;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, #FFFFFF 30%, #34D399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .hero-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.65rem;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hero-btn-primary {
+      background: var(--primary);
+      color: #07090E;
+      border: 1px solid var(--primary);
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .hero-btn-primary:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-light);
+      box-shadow: 0 6px 28px rgba(16, 185, 129, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .hero-btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+
+    /* Telemetry Glassmorphic Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      background: rgba(15, 20, 31, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      backdrop-filter: blur(14px);
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      padding-right: 0.75rem;
+    }
+
+    .telemetry-item:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .telemetry-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+
+    .telemetry-val.emerald { color: var(--primary-light); }
+    .telemetry-val.cyan { color: var(--cyan); }
+    .telemetry-val.purple { color: #C084FC; }
+
+    .telemetry-lbl {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Right Column Hero Checkout Card */
+    .hero-checkout-card {
+      background: #0D131A;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      position: sticky;
+      top: 1.5rem;
+    }
+
+    .checkout-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .checkout-card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+    }
+
+    .checkout-tiers-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .summary-meta-box {
+      background: #121820;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0 14px;
+    }
+
+    /* Section Headers */
+    .section-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Chain Matrix Grid (Crisp 3 Columns on Desktop, 3x5 = 15 Cards) */
+    .chains-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 4rem;
+    }
+
+    .chain-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .chain-card:hover {
+      border-color: var(--card-border-hover);
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .chain-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chain-name {
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-weight: 700;
+      color: #FFFFFF;
+      font-size: 0.95rem;
+    }
+
+    .chain-id-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .chain-url-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 0.35rem 0.6rem;
+      gap: 0.5rem;
+    }
+
+    .chain-url-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chain-copy-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.25rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .chain-copy-btn:hover {
+      color: var(--primary-light);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .chain-copy-btn.copied {
+      color: var(--primary);
+      background: rgba(16, 185, 129, 0.15);
+      font-weight: 700;
+    }
+
+    /* Subscription Tiers Matrix */
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3.5rem;
+    }
+
+    .tier-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 2rem 1.75rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      backdrop-filter: blur(14px);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tier-card:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Focus on Pro Tier */
+    .tier-card.featured {
+      border: 2px solid var(--primary);
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 70%), var(--card-bg);
+      box-shadow: 0 0 35px rgba(16, 185, 129, 0.18), inset 0 0 25px rgba(16, 185, 129, 0.04);
+    }
+
+    .tier-card.featured:hover {
+      box-shadow: 0 0 45px rgba(16, 185, 129, 0.28), inset 0 0 30px rgba(16, 185, 129, 0.08);
+      border-color: var(--primary-light);
+    }
+
+    .tier-featured-tag {
+      position: absolute;
+      top: -12px;
+      right: 24px;
+      background: var(--primary);
+      color: #07090E;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .tier-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .tier-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 0.35rem;
+    }
+
+    .tier-price {
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      line-height: 1.2;
+    }
+
+    .tier-card.featured .tier-price {
+      color: var(--primary-light);
+    }
+
+    .tier-price span {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .tier-subprice {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--primary);
+      margin-top: 0.35rem;
+      font-weight: 600;
+    }
+
+    .tier-desc {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-top: 0.65rem;
+      line-height: 1.5;
+    }
+
+    .tier-features {
+      list-style: none;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .tier-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .tier-features li code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      color: #E5E7EB;
+    }
+
+    .tier-features li::before {
+      content: "✔";
+      color: var(--primary-light);
+      font-weight: 800;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .tier-features li.dimmed {
+      color: var(--text-subtle);
+    }
+
+    .tier-features li.dimmed::before {
+      content: "✖";
+      color: #EF4444;
+      font-weight: 800;
+    }
+
+    .tier-action-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 0.85rem 1rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      text-decoration: none;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tier-action-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .tier-action-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #07090E;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .tier-action-btn.primary:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-light);
+      box-shadow: 0 6px 22px rgba(16, 185, 129, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* Unified Pro Access Checkout Container (Stripe/Linear Luxury Grade) */
+    .unified-checkout-container {
+      max-width: 960px;
+      margin: 0 auto 3.5rem;
+      background: #0D131A;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Left Column: Vertical Radio Cards */
+    .checkout-tiers-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .checkout-col-header {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .checkout-radio-card {
+      background: #121820;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .checkout-radio-card:hover {
+      background: #151D27;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .checkout-radio-card.active {
+      background: rgba(16, 185, 129, 0.05);
+      border: 1.5px solid #10B981;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.12);
+    }
+
+    .radio-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .radio-card-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .custom-radio {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .checkout-radio-card.active .custom-radio {
+      border-color: #10B981;
+      background: #10B981;
+      box-shadow: inset 0 0 0 3px #0D131A;
+    }
+
+    .radio-card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .radio-card-title {
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #FFFFFF;
+    }
+
+    .radio-card-pill {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #10B981;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 12px;
+      padding: 2px 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .radio-card-price {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .price-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: #FFFFFF;
+    }
+
+    .checkout-radio-card.active .price-val {
+      color: var(--primary-light);
+    }
+
+    .price-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .radio-card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      padding-left: 26px;
+    }
+
+    .checkout-scale-link {
+      margin-top: 6px;
+      padding-left: 4px;
+    }
+
+    .checkout-scale-link a {
+      color: #64748B;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .checkout-scale-link a:hover {
+      color: var(--cyan);
+      text-decoration: underline;
+    }
+
+    /* Right Column: Order Summary & Checkout */
+    .summary-card {
+      background: #121820;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .summary-header {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .summary-line-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+    }
+
+    .summary-label {
+      color: #94A3B8;
+      font-size: 0.84rem;
+    }
+
+    .summary-value {
+      color: #FFFFFF;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+    }
+
+    .summary-value.cyan {
+      color: var(--cyan);
+      font-size: 0.82rem;
+    }
+
+    .summary-network-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      margin-top: 10px;
+    }
+
+    .segmented-network-control {
+      background: #090D12;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 3px;
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .network-segment {
+      border: none;
+      background: transparent;
+      color: #94A3B8;
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .network-segment:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .network-segment.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .summary-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 16px 0;
+    }
+
+    .summary-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 18px;
+    }
+
+    .summary-total-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+
+    .summary-total-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #10B981;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .checkout-buttons-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .web3-pay-btn {
+      height: 48px;
+      width: 100%;
+      background: #10B981;
+      border: none;
+      color: #04130D;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+      transition: all 0.2s ease;
+      letter-spacing: -0.01em;
+    }
+
+    .web3-pay-btn:hover {
+      background: #34D399;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .web3-pay-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .moonpay-btn {
+      height: 48px;
+      width: 100%;
+      background: #141C24;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-weight: 500;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: -0.01em;
+    }
+
+    .moonpay-btn:hover {
+      background: #1C2733;
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .checkout-trust-line {
+      font-size: 12px;
+      color: #64748B;
+      text-align: center;
+      margin-top: 14px;
+      line-height: 1.4;
+    }
+
+    .quiet-manual-toggle {
+      border: none;
+      background: transparent;
+      margin-top: 8px;
+    }
+
+    .quiet-summary-link {
+      font-size: 12px;
+      color: #64748B;
+      text-align: center;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 0;
+      list-style: none;
+      transition: color 0.2s ease;
+    }
+
+    .quiet-summary-link:hover {
+      color: #94A3B8;
+    }
+
+    .quiet-summary-link::-webkit-details-marker {
+      display: none;
+    }
+
+    .quiet-manual-content {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .quiet-claim-btn {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.84rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quiet-claim-btn:hover {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10B981;
+    }
+
+    /* Receiving Wallet Box */
+    .wallet-box {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .wallet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .wallet-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .wallet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      gap: 0.75rem;
+    }
+
+    .wallet-address {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--primary-light);
+      word-break: break-all;
+      font-weight: 600;
+    }
+
+    .copy-pill-btn {
+      background: var(--primary);
+      color: #07090E;
+      border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.35rem 0.65rem;
+      border-radius: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .copy-pill-btn:hover {
+      background: var(--primary-light);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+    }
+
+    /* Code Snippets Section */
+    .code-tabs-container {
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      margin-bottom: 3.5rem;
+      overflow: hidden;
+    }
+
+    .code-tabs-header {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 0.5rem;
+    }
+
+    .code-tab-btn {
+      padding: 0.85rem 1.25rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .code-tab-btn.active {
+      color: var(--primary-light);
+      border-bottom-color: var(--primary);
+      background: rgba(16, 185, 129, 0.04);
+    }
+
+    .code-panel {
+      display: none;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .code-panel.active {
+      display: block;
+    }
+
+    pre {
+      font-family: 'JetBrains Mono', monospace;
+      overflow-x: auto;
+      color: #E5E7EB;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    .code-copy-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1.25rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .code-copy-btn:hover {
+      background: var(--primary);
+      color: #07090E;
+    }
+
+    /* Streamlined Scale Enterprise Bar */
+    .scale-bar-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 1.75rem 2rem;
+      margin-bottom: 3.5rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .scale-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .scale-bar-title {
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .scale-bar-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .scale-bar-form {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr auto;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .scale-bar-input {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .scale-bar-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .scale-bar-btn {
+      padding: 0.75rem 1.75rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .scale-bar-btn:hover {
+      background: #FFFFFF;
+      color: #07090E;
+    }
+
+    /* Common Form Elements */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input, select {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .form-status {
+      display: none;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .form-status.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid var(--primary);
+      color: var(--primary-light);
+    }
+
+    .form-status.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid #EF4444;
+      color: #F87171;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0B0E14;
+      border: 1px solid var(--primary);
+      color: #FFFFFF;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 9999;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding-top: 2rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+      .hero-checkout-card {
+        position: static;
+      }
+      .chains-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-title { font-size: 2.15rem; }
+      .chains-grid { grid-template-columns: 1fr; }
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+      .scale-bar-form { grid-template-columns: 1fr; }
+      .web3-pay-btn, .moonpay-btn { width: 100%; text-align: center; }
+      .radio-card-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .radio-card-price { align-self: flex-start; }
+      .summary-network-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="hero-grid">
+        <!-- Left Column: Main Headline, Subtitle, Free Endpoints CTA, Stat Metrics -->
+        <div class="hero-main">
+          <div class="badge-bar">
+            <span class="badge badge-emerald"><span class="pulse"></span> 200ms Active Sentinel Fleet</span>
+            <span class="badge badge-purple">Zero-Disk Logging Privacy</span>
+            <span class="badge">HTTP 402 AUTONOMOUS PAY</span>
+            <span class="badge">STATELESS CONSENSUS EDGE</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span>Unthrottled 300 RPS EVM RPCs.</span><br>Zero Logs. Instant USDC Key Mint.
+          </h1>
+
+          <p class="subtitle">
+            High-performance multi-chain EVM gateway engineered with 200ms consensus drift detection, instant zero-state failover, and autonomous machine-to-machine USDC key provisioning.
+          </p>
+
+          <div class="hero-actions" style="margin-bottom: 2rem;">
+            <a href="#networks" class="hero-btn hero-btn-ghost">Explore 14 Free Endpoints ↓</a>
+          </div>
+
+          <!-- 4-Metric Glassmorphic Telemetry Strip -->
+          <div class="telemetry-strip">
+            <div class="telemetry-item">
+              <div class="telemetry-val emerald">14</div>
+              <div class="telemetry-lbl">Live EVM Chains</div>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-val cyan">200ms</div>
+              <div class="telemetry-lbl">Block-Head Consensus</div>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-val purple">&lt;10ms</div>
+              <div class="telemetry-lbl">Instant Key Activation</div>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-val">0-Log</div>
+              <div class="telemetry-lbl">Privacy Verified</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Pro Access Checkout Card (Above the Fold) -->
+        <div id="direct-mint" class="hero-checkout-card">
+          <div class="checkout-card-header">
+            <div class="checkout-card-title">Order Summary</div>
+            <span class="badge badge-emerald" style="padding: 0.2rem 0.55rem; font-size: 0.68rem;"><span class="pulse"></span> 300 RPS PRO</span>
+          </div>
+
+          <!-- Compact Tier Selector Rows -->
+          <div class="checkout-tiers-stack">
+            <!-- Tier 1: Pro Builder — 30d ($25.00 · $0.83/day) -->
+            <div class="checkout-radio-card pass-card active" data-tier="month" data-amount="25.00" data-name="Pro Builder — 30 Days" data-duration="30 Days" data-rps="300 RPS" onclick="selectCheckoutTier(this, 'month', '25.00', 'Pro Builder — 30 Days', '30 Days', '300 RPS')">
+              <div class="radio-card-header">
+                <div class="radio-card-left">
+                  <div class="custom-radio"></div>
+                  <div class="radio-card-title-group">
+                    <span class="radio-card-title">Pro Builder — 30d</span>
+                    <span class="radio-card-pill">MOST POPULAR</span>
+                  </div>
+                </div>
+                <div class="radio-card-price">
+                  <span class="price-val">$25.00</span>
+                  <span class="price-sub">· $0.83/day</span>
+                </div>
+              </div>
+              <div class="radio-card-subtitle">300 RPS · All 14 EVM Chains · eth_getLogs &amp; Unlimited Batch</div>
+            </div>
+
+            <!-- Tier 2: Day Pass — 24h ($1.00) -->
+            <div class="checkout-radio-card pass-card" data-tier="day" data-amount="1.00" data-name="Day Pass — 24 Hours" data-duration="24 Hours" data-rps="300 RPS" onclick="selectCheckoutTier(this, 'day', '1.00', 'Day Pass — 24 Hours', '24 Hours', '300 RPS')">
+              <div class="radio-card-header">
+                <div class="radio-card-left">
+                  <div class="custom-radio"></div>
+                  <div class="radio-card-title-group">
+                    <span class="radio-card-title">Day Pass — 24h</span>
+                  </div>
+                </div>
+                <div class="radio-card-price">
+                  <span class="price-val">$1.00</span>
+                </div>
+              </div>
+              <div class="radio-card-subtitle">Full 300 RPS burst throughput for short sprints &amp; testing</div>
+            </div>
+
+            <!-- Tier 3: Micro Pass — 1h ($0.10) -->
+            <div class="checkout-radio-card pass-card" data-tier="micro" data-amount="0.10" data-name="Micro Pass — 1 Hour" data-duration="1 Hour" data-rps="150 RPS" onclick="selectCheckoutTier(this, 'micro', '0.10', 'Micro Pass — 1 Hour', '1 Hour', '150 RPS')">
+              <div class="radio-card-header">
+                <div class="radio-card-left">
+                  <div class="custom-radio"></div>
+                  <div class="radio-card-title-group">
+                    <span class="radio-card-title">Micro Pass — 1h</span>
+                  </div>
+                </div>
+                <div class="radio-card-price">
+                  <span class="price-val">$0.10</span>
+                </div>
+              </div>
+              <div class="radio-card-subtitle">Instant 1-hour unthrottled verification window</div>
+            </div>
+          </div>
+
+          <!-- Segmented Network Switcher & Summary Box -->
+          <div class="summary-meta-box">
+            <div class="summary-network-row">
+              <span class="summary-label">Network</span>
+              <div class="segmented-network-control">
+                <button type="button" class="network-segment active network-pill" data-network="base" onclick="selectNetwork('base', this)">Base</button>
+                <button type="button" class="network-segment network-pill" data-network="arbitrum" onclick="selectNetwork('arbitrum', this)">Arbitrum</button>
+                <button type="button" class="network-segment network-pill" data-network="polygon" onclick="selectNetwork('polygon', this)">Polygon</button>
+                <input type="hidden" id="claimNetwork" value="base">
+              </div>
+            </div>
+
+            <div class="summary-line-item">
+              <span class="summary-label" id="summaryPlanLabel">Pro Builder — 30 Days</span>
+              <span class="summary-value" id="summaryPlanPrice">$25.00 USDC</span>
+            </div>
+
+            <div class="summary-line-item">
+              <span class="summary-label">Throughput</span>
+              <span class="summary-value cyan" id="summaryThroughput">300 RPS · 14 Chains · Zero Logs</span>
+            </div>
+
+            <div class="summary-divider"></div>
+
+            <div class="summary-total-row">
+              <span class="summary-total-label">Total due today</span>
+              <span class="summary-total-value" id="summaryTotalDue">$25.00 USDC</span>
+            </div>
+          </div>
+
+          <!-- Stacked Action Buttons -->
+          <div class="checkout-buttons-stack">
+            <button type="button" id="web3PayBtn" class="web3-pay-btn" onclick="payWithBrowserWallet()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="16" cy="12" r="1.5"/><path d="M6 10h4"/></svg>
+              <span id="web3BtnText">Pay $25.00 with MetaMask / Wallet</span>
+            </button>
+            <button type="button" id="moonpayBtn" class="moonpay-btn" onclick="payWithMoonPay()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>Pay with Card / Apple Pay</span>
+            </button>
+          </div>
+
+          <!-- Understated Trust Line -->
+          <div class="checkout-trust-line">
+            Instant key activation (&lt;10s) · Zero disk logs · No auto-rebill
+          </div>
+
+          <!-- Quiet Manual Link -->
+          <details id="manualClaimDetails" class="quiet-manual-toggle">
+            <summary class="quiet-summary-link">Already sent USDC manually? Verify tx hash</summary>
+            <div class="quiet-manual-content">
+              <div class="wallet-box">
+                <div class="wallet-header">
+                  <span class="wallet-label">Receiving Address (Base/Arb/Pol)</span>
+                </div>
+                <div class="wallet-row">
+                  <span class="wallet-address" id="officialWallet">0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b</span>
+                  <button type="button" class="copy-pill-btn" onclick="copyWalletAddress()">Copy</button>
+                </div>
+              </div>
+
+              <form id="claimForm" onsubmit="claimUsdcKey(event)">
+                <div style="margin-bottom: 0.65rem;">
+                  <input type="text" id="claimTxHash" required placeholder="Paste transaction hash (0x...)" pattern="^0x[a-fA-F0-9]{64}$" title="Valid 66-character EVM transaction hash" style="width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 0.55rem 0.75rem; color: #fff;">
+                </div>
+                <button type="submit" id="claimBtn" class="quiet-claim-btn">
+                  Verify &amp; Activate Key
+                </button>
+              </form>
+            </div>
+          </details>
+
+          <!-- Quiet Link to Scale Enterprise -->
+          <div class="checkout-scale-link" style="text-align: center; margin-top: 10px;">
+            <a href="#enterprise">Need 800+ RPS Scale ($199/mo)? &rarr;</a>
+          </div>
+
+          <div id="claimStatus" class="form-status" style="margin-top: 0.85rem;"></div>
+
+          <!-- Provisioned Pro API Key Display -->
+          <div id="claimResult" style="display: none; margin-top: 1.25rem; background: #070B0E; border: 1.5px solid var(--primary); border-radius: 12px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
+              <span style="color: var(--primary-light); font-weight: 700; font-size: 0.95rem;">PRO API KEY ACTIVATED</span>
+              <span id="claimTierBadge" class="badge badge-emerald"></span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">
+              Active across all 14 networks. Rate limit: <strong id="claimRps" style="color: #fff;"></strong>, Expires: <strong id="claimExpiry" style="color: #fff;"></strong>.
+            </p>
+            <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.85rem;">
+              <input type="text" id="mintedKeyDisplay" readonly style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 0.55rem 0.75rem; border-radius: 6px;">
+              <button type="button" class="copy-pill-btn" onclick="copyMintedKey()">Copy Key</button>
+            </div>
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Test Command:</span>
+              <pre style="margin-top: 0.35rem; padding: 0.75rem; background: rgba(0,0,0,0.6); border-radius: 6px; font-size: 0.74rem; overflow-x: auto;"><code id="claimCurlExample"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Supported Chains Section (Crisp 3-Column Grid, 15 Cards = 3x5 Rectangle) -->
+    <div id="networks" class="section-header">
+      <div class="section-title">PROTECTED CONSENSUS NETWORKS</div>
+      <div class="section-desc">Stateless, zero-log public endpoints protected by continuous 200ms consensus drift sentinels.</div>
+    </div>
+    
+    <div class="chains-grid">
+      <!-- 1: Arbitrum One -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Arbitrum One</span>
+          <span class="chain-id-pill">ID 42161</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/arb</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/arb', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 2: Arbitrum Nova -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Arbitrum Nova</span>
+          <span class="chain-id-pill">ID 42170</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/nova</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/nova', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 3: Ethereum Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Ethereum</span>
+          <span class="chain-id-pill">ID 1</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/eth</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/eth', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 4: Base Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Base Mainnet</span>
+          <span class="chain-id-pill">ID 8453</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/base</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/base', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 5: Optimism Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Optimism</span>
+          <span class="chain-id-pill">ID 10</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/op</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/op', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 6: Polygon PoS -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Polygon PoS</span>
+          <span class="chain-id-pill">ID 137</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/pol</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/pol', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 7: BNB Smart Chain -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">BNB Smart Chain</span>
+          <span class="chain-id-pill">ID 56</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/bsc</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/bsc', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 8: Avalanche C-Chain -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Avalanche C-Chain</span>
+          <span class="chain-id-pill">ID 43114</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/avax</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/avax', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 9: Linea Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Linea Mainnet</span>
+          <span class="chain-id-pill">ID 59144</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/linea</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/linea', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 10: Scroll Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Scroll Mainnet</span>
+          <span class="chain-id-pill">ID 534352</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/scroll</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/scroll', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 11: ZKsync Era -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">ZKsync Era</span>
+          <span class="chain-id-pill">ID 324</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/zksync</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/zksync', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 12: Blast Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Blast Mainnet</span>
+          <span class="chain-id-pill">ID 81457</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/blast</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/blast', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 13: Mantle Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Mantle Mainnet</span>
+          <span class="chain-id-pill">ID 5000</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/mantle</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/mantle', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 14: Sonic Mainnet -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Sonic Mainnet</span>
+          <span class="chain-id-pill">ID 146</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/sonic</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/sonic', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 15: Autonomous USDC Rail (Base USDC) - Completes the 3x5 Grid -->
+      <div class="chain-card" style="border-color: rgba(139, 92, 246, 0.35); background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.08), transparent 70%), var(--card-bg);">
+        <div class="chain-header">
+          <span class="chain-name" style="color: #D8B4FE;">Autonomous USDC Rail</span>
+          <span class="chain-id-pill" style="color: #C084FC; border-color: rgba(139, 92, 246, 0.25);">Base USDC</span>
+        </div>
+        <div class="chain-url-row" style="border-color: rgba(139, 92, 246, 0.2);">
+          <span class="chain-url-text" style="color: #C084FC;">rpc.driftguard.live/v1/x402/mint</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/v1/x402/mint', this)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- Live Code Snippets -->
+    <div id="quickstart" class="section-header">
+      <div class="section-title">QUICKSTART &amp; INTEGRATION SNIPPETS</div>
+      <div class="section-desc">Drop-in JSON-RPC curl and client commands for both free public tier and dedicated Pro keys.</div>
+    </div>
+
+    <div class="code-tabs-container">
+      <div class="code-tabs-header">
+        <button class="code-tab-btn active" onclick="switchTab(0)">Public Standard (curl)</button>
+        <button class="code-tab-btn" onclick="switchTab(1)">Pro Dedicated (curl)</button>
+        <button class="code-tab-btn" onclick="switchTab(2)">Autonomous HTTP 402 (M2M)</button>
+      </div>
+      
+      <!-- Panel 0: Public -->
+      <div class="code-panel active" id="panel-0">
+        <button class="code-copy-btn" onclick="copySnippet('code-0')">Copy</button>
+        <pre><code id="code-0"># Query Arbitrum One Head via Free Public Gateway (Zero Logs, 8 RPS)
+curl -X POST https://rpc.driftguard.live/arb \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
+
+# Query Base Mainnet Head
+curl -X POST https://rpc.driftguard.live/base \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
+
+# Query Sonic Mainnet Head
+curl -X POST https://rpc.driftguard.live/sonic \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'</code></pre>
+      </div>
+
+      <!-- Panel 1: Pro -->
+      <div class="code-panel" id="panel-1">
+        <button class="code-copy-btn" onclick="copySnippet('code-1')">Copy</button>
+        <pre><code id="code-1"># Execute Transaction via Dedicated Pro Key (300 RPS + eth_sendRawTransaction)
+curl -X POST https://rpc.driftguard.live/v1/YOUR_PRO_KEY/arb \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_sendRawTransaction","params":["0x02f8..."],"id":1}'
+
+# Query Heavy Logs via Dedicated Pro Key (Bypasses Public 403 Gate)
+curl -X POST https://rpc.driftguard.live/v1/YOUR_PRO_KEY/base \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_getLogs","params":[{"fromBlock":"latest"}],"id":1}'
+
+# Or Authenticate using X-API-Key Header
+curl -X POST https://rpc.driftguard.live/eth \
+  -H "X-API-Key: YOUR_PRO_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'</code></pre>
+      </div>
+
+      <!-- Panel 2: x402 -->
+      <div class="code-panel" id="panel-2">
+        <button class="code-copy-btn" onclick="copySnippet('code-2')">Copy</button>
+        <pre><code id="code-2"># Step 1: Autonomous AI Agent Requests HTTP 402 Payment Scheme (Returns HTTP 402 + PAYMENT-REQUIRED)
+curl -i -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day
+
+# Step 2: Agent signs atomic USDC payment ($1.00 on Base eip155:8453, Arbitrum, or Polygon)
+# Step 3: Agent dispatches signed transaction with PAYMENT-SIGNATURE header:
+curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
+  -H "PAYMENT-SIGNATURE: &lt;SIGNED_USDC_PAYLOAD&gt;" \
+  -H "Content-Type: application/json"
+
+# Instant response: HTTP 200 with dedicated /v1/&lt;key&gt;/{slug} URLs across all 14 chains!</code></pre>
+      </div>
+    </div>
+
+    <!-- Streamlined Scale Enterprise Bar (Compact 3-Field Horizontal Bar) -->
+    <div id="enterprise" class="scale-bar-card">
+      <span id="scale-enterprise"></span>
+      <div class="scale-bar-header">
+        <div>
+          <div class="scale-bar-title">SCALE ENTERPRISE &amp; BESPOKE PROTOCOL INTAKE</div>
+          <div class="scale-bar-desc">Need 600+ RPS, private sequencer relays, or custom alert streams? Connect with Ops.</div>
+        </div>
+        <span class="badge badge-purple">&lt;15m Response Time</span>
+      </div>
+
+      <form id="scaleForm" onsubmit="submitScaleRequest(event)">
+        <div class="scale-bar-form">
+          <input type="email" id="scaleEmail" class="scale-bar-input" required placeholder="Work Email (e.g. ops@protocol.xyz)">
+          <input type="text" id="scaleVolume" class="scale-bar-input" required placeholder="Target Volume &amp; Chains (e.g. 50M req/mo across Base &amp; Arbitrum)">
+          <button type="submit" id="scaleBtn" class="scale-bar-btn">Submit Request &rarr;</button>
+        </div>
+        <div id="scaleStatus" class="form-status"></div>
+      </form>
+    </div>
+
+    <footer>
+      <div>&copy; 2026 DriftGuard. Engineered for resilient, zero-log DeFi execution.</div>
+      <div style="display: flex; gap: 1.25rem;">
+        <a href="/.well-known/x402.json">/.well-known/x402.json</a>
+        <a href="/llms.txt">/llms.txt</a>
+        <a href="/healthz">/healthz</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">
+    <span style="color: var(--primary-light);">✔</span>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <script>
+    // Tab switching
+    function switchTab(index) {
+      document.querySelectorAll('.code-tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+      document.querySelectorAll('.code-panel').forEach((panel, i) => {
+        panel.classList.toggle('active', i === index);
+      });
+    }
+
+    // Toast feedback
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // One-click copy for chain cards
+    function copyChainUrl(url, btn) {
+      navigator.clipboard.writeText(url).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = "Copied!";
+        btn.classList.add('copied');
+        showToast("Copied: " + url);
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+
+    // Code snippet copy
+    function copySnippet(id) {
+      const code = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast("Snippet copied to clipboard!");
+      });
+    }
+
+    // Wallet address copy
+    function copyWalletAddress() {
+      const addr = document.getElementById('officialWallet').innerText;
+      navigator.clipboard.writeText(addr).then(() => {
+        showToast("Address Copied: " + addr);
+      });
+    }
+
+    // Canonical Native USDC configurations for 1-Click Browser Wallet Checkout
+    const USDC_CONFIG = {
+      base: {
+        chainId: '0x2105',
+        chainName: 'Base Mainnet',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://rpc.driftguard.live/base'],
+        blockExplorerUrls: ['https://basescan.org'],
+        usdcAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+      },
+      arbitrum: {
+        chainId: '0xa4b1',
+        chainName: 'Arbitrum One',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://rpc.driftguard.live/arb'],
+        blockExplorerUrls: ['https://arbiscan.io'],
+        usdcAddress: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831'
+      },
+      polygon: {
+        chainId: '0x89',
+        chainName: 'Polygon Mainnet',
+        nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+        rpcUrls: ['https://rpc.driftguard.live/pol'],
+        blockExplorerUrls: ['https://polygonscan.com'],
+        usdcAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+      }
+    };
+
+    let selectedTier = 'month';
+    let selectedAmount = '25.00';
+
+    function selectCheckoutTier(el, tier, amount, name, duration, rps) {
+      document.querySelectorAll('.checkout-radio-card').forEach(card => card.classList.remove('active'));
+      if (el) el.classList.add('active');
+      selectedTier = tier;
+      selectedAmount = amount;
+
+      // Update Live Order Summary
+      const planLabel = document.getElementById('summaryPlanLabel');
+      if (planLabel) planLabel.innerText = name;
+
+      const planPrice = document.getElementById('summaryPlanPrice');
+      if (planPrice) planPrice.innerText = `$${amount} USDC`;
+
+      const totalDue = document.getElementById('summaryTotalDue');
+      if (totalDue) totalDue.innerText = `$${amount} USDC`;
+
+      const throughput = document.getElementById('summaryThroughput');
+      if (throughput) throughput.innerText = `${rps} · 14 Chains · Zero Logs`;
+
+      // Update Primary Web3 Button text
+      const web3BtnText = document.getElementById('web3BtnText');
+      if (web3BtnText) {
+        web3BtnText.innerText = `Pay $${amount} with MetaMask / Wallet`;
+      }
+      const btnLabel = document.getElementById('web3BtnTierLabel');
+      if (btnLabel) {
+        btnLabel.innerText = `(${amount} USDC)`;
+      }
+    }
+
+    // Backwards-compatible alias for any programmatic callers
+    function selectPassTier(el, tier, amount, units, duration, rps) {
+      const card = document.querySelector(`.checkout-radio-card[data-tier="${tier}"]`);
+      if (card) {
+        const name = card.dataset.name || (tier === 'month' ? 'Pro Builder — 30 Days' : tier === 'day' ? 'Day Pass — 24 Hours' : 'Micro Pass — 1 Hour');
+        selectCheckoutTier(card, tier, amount, name, duration, rps);
+      } else {
+        selectedTier = tier;
+        selectedAmount = amount;
+      }
+    }
+
+    function selectNetwork(net, btn) {
+      document.querySelectorAll('.network-segment, .network-pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const claimNetwork = document.getElementById('claimNetwork');
+      if (claimNetwork) claimNetwork.value = net;
+    }
+
+    // Shared Execution Function to verify and activate Pro key via /v1/usdc/claim
+    async function executeClaim(network, txHash) {
+      const claimBtn = document.getElementById('claimBtn');
+      const web3Btn = document.getElementById('web3PayBtn');
+      const statusDiv = document.getElementById('claimStatus');
+      const resultDiv = document.getElementById('claimResult');
+
+      try {
+        const res = await fetch('/v1/usdc/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ network: network, tx_hash: txHash })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          statusDiv.className = "form-status success";
+          statusDiv.style.display = "block";
+          statusDiv.innerText = `Payment verified! Provisioned ${data.tier.toUpperCase()} Pro key (${data.rate_limit_rps} RPS).`;
+          resultDiv.style.display = "block";
+          document.getElementById('claimTierBadge').innerText = `${data.tier.toUpperCase()} (${data.amount_usdc} USDC)`;
+          document.getElementById('claimRps').innerText = `${data.rate_limit_rps} RPS`;
+          document.getElementById('claimExpiry').innerText = new Date(data.expires_at * 1000).toLocaleString();
+          document.getElementById('mintedKeyDisplay').value = data.api_key;
+          
+          const curlCmd = `curl -X POST https://rpc.driftguard.live/v1/${data.api_key}/arb \\\n  -H "Content-Type: application/json" \\\n  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'`;
+          document.getElementById('claimCurlExample').innerText = curlCmd;
+          showToast("Pro key activated successfully!");
+          if (web3Btn) {
+            web3Btn.innerHTML = `<span id="web3BtnText">Key Minted &amp; Active</span>`;
+            web3Btn.disabled = false;
+          }
+          return true;
+        } else {
+          statusDiv.className = "form-status error";
+          statusDiv.style.display = "block";
+          const errDetail = data.detail ? (typeof data.detail === 'object' ? data.detail.error : data.detail) : data.error;
+          statusDiv.innerText = errDetail || "Verification failed. Check network & tx_hash.";
+          return false;
+        }
+      } catch (err) {
+        statusDiv.className = "form-status error";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "Network error: " + err.message;
+        return false;
+      } finally {
+        if (claimBtn) {
+          claimBtn.disabled = false;
+          claimBtn.innerText = "Verify & Activate Key";
+        }
+      }
+    }
+
+    // 1-Click "Pay with MetaMask / Rabby" Browser Wallet Checkout Flow
+    async function payWithBrowserWallet() {
+      const payBtn = document.getElementById('web3PayBtn');
+      const statusDiv = document.getElementById('claimStatus');
+      const resultDiv = document.getElementById('claimResult');
+      const originalBtnHtml = payBtn.innerHTML;
+
+      // 1. Check for browser wallet
+      if (!window.ethereum) {
+        statusDiv.className = "form-status error";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "No browser wallet detected — install MetaMask/Rabby or verify tx hash manually below.";
+        return;
+      }
+
+      // 2. Read selected network and tier amount from UI
+      const networkKey = document.getElementById('claimNetwork').value;
+      const netConfig = USDC_CONFIG[networkKey];
+      if (!netConfig) {
+        statusDiv.className = "form-status error";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "Selected network is not configured for Web3 checkout.";
+        return;
+      }
+
+      const amountStr = selectedAmount || (document.querySelector('.checkout-radio-card.active')?.dataset.amount || '25.00');
+      const receiverAddress = document.getElementById('officialWallet').innerText.trim();
+
+      try {
+        payBtn.disabled = true;
+        payBtn.innerText = "Connecting Wallet...";
+        statusDiv.className = "form-status info";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "Connecting to MetaMask / Rabby...";
+        resultDiv.style.display = "none";
+
+        // 3. Request account access
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        if (!accounts || accounts.length === 0) {
+          throw new Error("No accounts authorized in browser wallet.");
+        }
+        const userAddress = accounts[0];
+
+        // 4. Switch or add the target network
+        statusDiv.innerText = `Switching network to ${netConfig.chainName}...`;
+        payBtn.innerText = "Switching Network...";
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: netConfig.chainId }],
+          });
+        } catch (switchErr) {
+          if (switchErr.code === 4902 || (switchErr.data && switchErr.data.originalError && switchErr.data.originalError.code === 4902)) {
+            statusDiv.innerText = `Adding ${netConfig.chainName} to wallet...`;
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: netConfig.chainId,
+                chainName: netConfig.chainName,
+                nativeCurrency: netConfig.nativeCurrency,
+                rpcUrls: netConfig.rpcUrls,
+                blockExplorerUrls: netConfig.blockExplorerUrls,
+              }],
+            });
+          } else {
+            throw switchErr;
+          }
+        }
+
+        // 5. Encode ERC-20 transfer(address,uint256) calldata
+        const cleanReceiver = receiverAddress.toLowerCase().replace(/^0x/, '');
+        const paddedReceiver = cleanReceiver.padStart(64, '0');
+        const parsedAmount = parseFloat(amountStr);
+        const units = BigInt(Math.round(parsedAmount * 1e6));
+        const paddedAmount = units.toString(16).padStart(64, '0');
+        const calldata = '0xa9059cbb' + paddedReceiver + paddedAmount;
+
+        // 6. Execute eth_sendTransaction
+        statusDiv.innerText = `Please confirm ${amountStr} USDC payment in your wallet...`;
+        payBtn.innerText = "Awaiting Confirmation...";
+
+        const txHash = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: userAddress,
+            to: netConfig.usdcAddress,
+            data: calldata,
+            value: '0x0',
+          }],
+        });
+
+        // 7. Write returned txHash into input field and proceed with auto-claim
+        document.getElementById('claimTxHash').value = txHash;
+        statusDiv.className = "form-status success";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = `Transfer broadcast: ${txHash.slice(0, 10)}...${txHash.slice(-8)}. Confirming on-chain & minting Pro key...`;
+        payBtn.innerText = "Confirming on-chain & minting Pro key...";
+
+        // Wait 4 seconds for block confirmation / receipt indexing
+        await new Promise(resolve => setTimeout(resolve, 4000));
+
+        let verified = await executeClaim(networkKey, txHash);
+        if (!verified) {
+          statusDiv.innerText = "Receipt still propagating on gateway. Retrying verification in 4s...";
+          await new Promise(resolve => setTimeout(resolve, 4000));
+          await executeClaim(networkKey, txHash);
+        }
+      } catch (err) {
+        if (err.code === 4001 || (err.message && err.message.toLowerCase().includes("rejected"))) {
+          statusDiv.className = "form-status info";
+          statusDiv.innerText = "Payment cancelled by user.";
+        } else {
+          statusDiv.className = "form-status error";
+          statusDiv.innerText = err.message || "Wallet transaction failed.";
+        }
+        payBtn.disabled = false;
+        payBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    // Instant Card / Apple Pay Checkout via MoonPay
+    function payWithMoonPay() {
+      const statusDiv = document.getElementById('claimStatus');
+      const details = document.getElementById('manualClaimDetails');
+      const walletAddress = document.getElementById('officialWallet')?.innerText?.trim() || '0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b';
+
+      if (selectedTier === 'micro' || selectedTier === 'day' || parseFloat(selectedAmount) < 20.0) {
+        const monthPassCard = document.querySelector('.checkout-radio-card[data-tier="month"]');
+        if (monthPassCard) {
+          selectCheckoutTier(monthPassCard, 'month', '25.00', 'Pro Builder — 30 Days', '30 Days', '300 RPS');
+        }
+      }
+
+      const networkKey = document.getElementById('claimNetwork')?.value || 'base';
+      const moonpayCurrencies = {
+        base: 'usdc_base',
+        arbitrum: 'usdc_arbitrum',
+        polygon: 'usdc_polygon'
+      };
+      const currencyCode = moonpayCurrencies[networkKey] || 'usdc_base';
+      const amount = '25';
+
+      if (statusDiv) {
+        statusDiv.className = "form-status info";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "MoonPay card checkout uses the $25 Month Pass — paste your MoonPay tx hash below once delivered to activate your key.";
+      }
+
+      if (details) {
+        details.open = true;
+      }
+
+      const moonpayUrl = `https://buy.moonpay.com/?walletAddress=${encodeURIComponent(walletAddress)}&currencyCode=${encodeURIComponent(currencyCode)}&baseCurrencyAmount=${encodeURIComponent(amount)}`;
+      window.open(moonpayUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    // Manual Form Submission Claim
+    async function claimUsdcKey(e) {
+      if (e) e.preventDefault();
+      const claimBtn = document.getElementById('claimBtn');
+      const statusDiv = document.getElementById('claimStatus');
+      const resultDiv = document.getElementById('claimResult');
+      
+      const network = document.getElementById('claimNetwork').value;
+      const txHash = document.getElementById('claimTxHash').value.trim();
+
+      if (!txHash) {
+        statusDiv.className = "form-status error";
+        statusDiv.style.display = "block";
+        statusDiv.innerText = "Please enter a valid transaction hash.";
+        return;
+      }
+
+      claimBtn.disabled = true;
+      claimBtn.innerText = "Verifying On-Chain Receipt...";
+      statusDiv.className = "form-status info";
+      statusDiv.style.display = "block";
+      statusDiv.innerText = "Verifying on-chain receipt & minting key...";
+      if (resultDiv) resultDiv.style.display = "none";
+
+      await executeClaim(network, txHash);
+    }
+
+      claimBtn.disabled = true;
+      claimBtn.innerText = "Verifying On-Chain Receipt...";
+      statusDiv.className = "form-status";
+      statusDiv.style.display = "none";
+      resultDiv.style.display = "none";
+
+      await executeClaim(network, txHash);
+    }
+
+    // Streamlined Scale Request Submission
+    async function submitScaleRequest(e) {
+      e.preventDefault();
+      const btn = document.getElementById('scaleBtn');
+      const statusDiv = document.getElementById('scaleStatus');
+      btn.disabled = true;
+      btn.innerText = "Transmitting...";
+      statusDiv.className = "form-status";
+      statusDiv.style.display = "none";
+
+      const payload = {
+        email: document.getElementById('scaleEmail').value,
+        tier: "Scale Enterprise (600+ RPS)",
+        chains: document.getElementById('scaleVolume').value,
+        notes: "Inbound via streamlined Scale Enterprise bar: " + document.getElementById('scaleVolume').value
+      };
+
+      try {
+        const res = await fetch('/api/pro-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          statusDiv.className = "form-status success";
+          statusDiv.innerText = data.message || "Request received! Our ops team has been notified.";
+          document.getElementById('scaleForm').reset();
+        } else {
+          statusDiv.className = "form-status error";
+          statusDiv.innerText = data.error || "Submission failed. Please retry shortly.";
+        }
+      } catch (err) {
+        statusDiv.className = "form-status error";
+        statusDiv.innerText = "Network error: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Submit Request →";
+      }
+    }
+
+    // Copy Minted Key
+    function copyMintedKey() {
+      const keyVal = document.getElementById('mintedKeyDisplay').value;
+      navigator.clipboard.writeText(keyVal).then(() => {
+        showToast("Pro API key copied to clipboard!");
+      });
+    }
+  </script>
+</body>
+</html>

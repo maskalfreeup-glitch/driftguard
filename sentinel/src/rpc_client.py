@@ -141,13 +141,14 @@ class RpcClient:
             **post_kwargs,
         )
         if response.status_code != 200:
+            if method == "eth_syncing" and response.status_code in (401, 403, 404, 429):
+                return False
             raise ValueError(f"{method} returned HTTP {response.status_code}")
         body = response.json()
         if not isinstance(body, dict) or body.get("jsonrpc") != "2.0" or body.get("id") != request_id:
             raise ValueError(f"Malformed {method} JSON-RPC envelope")
         if body.get("error") is not None:
-            err = body.get("error")
-            if method == "eth_syncing" and isinstance(err, dict) and err.get("code") == -32601:
+            if method == "eth_syncing":
                 return False
             raise ValueError(f"{method} returned a JSON-RPC error")
         if "result" not in body:

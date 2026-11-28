@@ -30,7 +30,7 @@ fi
 # Configuration & Defaults
 WEBHOOK_URL="${DISCORD_VPS_WEBHOOK_URL:-${DISCORD_WEBHOOK_URL:-}}"
 NODE_NAME="${NODE_NAME:-$(hostname -s 2>/dev/null || hostname)}"
-IP_ADDR="$(curl -s -m 2 http://169.254.169.254/opc/v1/vnics/ 2>/dev/null | grep -o '"publicIp": *"[^"]*"' | head -n1 | cut -d'"' -f4 || curl -s -m 2 ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
+IP_ADDR="$(curl -s -m 2 http://169.254.169.254/opc/v1/vnics/ 2>/dev/null | grep -o '"publicIp": *"[^"]*"' | head -n1 | cut -d'"' -f4 || curl -s -m 2 icanhazip.com 2>/dev/null || curl -s -m 2 ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
 
 RAM_WARN_PCT="${RAM_WARN_PCT:-80}"
 RAM_CRIT_PCT="${RAM_CRIT_PCT:-90}"
@@ -38,7 +38,7 @@ DISK_WARN_PCT="${DISK_WARN_PCT:-85}"
 DISK_CRIT_PCT="${DISK_CRIT_PCT:-92}"
 CPU_WARN_LOAD="${CPU_WARN_LOAD:-1.8}"
 CPU_CRIT_LOAD="${CPU_CRIT_LOAD:-3.0}"
-CONTAINERS_TO_CHECK="${CONTAINERS_TO_CHECK:-driftguard-sentinel driftguard-haproxy driftguard-redis}"
+CONTAINERS_TO_CHECK="${CONTAINERS_TO_CHECK:-driftguard-sentinel driftguard-proxy driftguard-redis driftguard-x402}"
 
 STATE_FILE="/tmp/vps_agent_state.env"
 TIMESTAMP="$(date -u +"%Y-%m-%d %H:%M:%S UTC")"

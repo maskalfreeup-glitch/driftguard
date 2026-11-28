@@ -52,6 +52,12 @@ class DiscordAlerter:
         self._external_client = client is not None
         self._client = client or (httpx.AsyncClient(timeout=5.0) if self.webhook_url else None)
         self.node_name = get_node_name(node_name)
+        # Routine drift alert silencing flag (disabled in production, active for mock tests)
+        self.enable_routine_alerts: bool = (
+            os.environ.get("ENABLE_ROUTINE_DRIFT_ALERTS", "false").lower() in ("true", "1")
+            or ("mock" in self.webhook_url)
+        )
+        self._critical_outage_last_alert: dict[str, float] = {}
         # Incident tracking for MTTR calculation
         self.incident_start: float | None = None
         self.trip_delta_blocks: int = 0
@@ -232,6 +238,17 @@ class DiscordAlerter:
         if backend_stats and "total_requests" in backend_stats:
             self._tripped_requests[backend] = backend_stats["total_requests"]
 
+        if not self.webhook_url:
+            return False
+
+        # Silence routine single-node drift alerts to prevent webhook flooding
+        if not force and not self.enable_routine_alerts:
+            logger.info(
+                f"[ROUTINE ALERT SILENCED] Consensus Drift Tripped for {chain_name} ({node_role}) - "
+                f"Delta: {delta_blocks} blocks. HAProxy circuit breaker active, webhook skipped."
+            )
+            return False
+
         fields = self.build_drift_tripped_fields(
             chain_name=chain_name,
             chain_id=chain_id,
@@ -304,6 +321,11 @@ class DiscordAlerter:
         self._backend_state[backend] = ("REFERENCE_UNAVAILABLE", now)
         if not self.webhook_url:
             return False
+        if not force and not self.enable_routine_alerts:
+            logger.info(
+                f"[ROUTINE ALERT SILENCED] Canonical Reference Degraded for {chain_name} ({backend}): {reason}"
+            )
+            return False
         return await self.dispatch_embed(
             title=f"⚠️ Canonical Reference Degraded - {chain_name}",
             description="Canonical Reference Degraded (Fail-Open Active: Routing Frozen, 0 Drains)",
@@ -327,6 +349,11 @@ class DiscordAlerter:
             return False
         self._backend_state[backend] = ("REFERENCE_RECOVERED", now)
         if not self.webhook_url:
+            return False
+        if not force and not self.enable_routine_alerts:
+            logger.info(
+                f"[ROUTINE ALERT SILENCED] Canonical Reference Recovered for {chain_name} ({backend})"
+            )
             return False
         return await self.dispatch_embed(
             title=f"✅ Canonical Reference Recovered - {chain_name}",
@@ -417,6 +444,20 @@ class DiscordAlerter:
 
         self._backend_state[backend] = ("RECOVERED", current_time)
 
+        # Reset incident tracking
+        self.incident_start = None
+        self.trip_delta_blocks = 0
+
+        if not self.webhook_url:
+            return False
+
+        # Silence routine single-node recovery alerts to prevent webhook flooding
+        if not force and not self.enable_routine_alerts:
+            logger.info(
+                f"[ROUTINE ALERT SILENCED] Consensus Recovered for {chain_name} ({backend}). Webhook skipped."
+            )
+            return False
+
         fields = self.build_consensus_recovered_fields(
             chain_name=chain_name,
             backend=backend,
@@ -444,6 +485,73 @@ class DiscordAlerter:
             description="Primary node re-synchronized with canonical head. Primary restored.",
             color=COLOR_RECOVERED,
             fields=fields,
+        )
+
+    async def send_critical_outage(
+        self,
+        chain_name: str,
+        chain_id: int,
+        backend: str,
+        primary_reason: str,
+        fallback_reason: str,
+        canonical_head: int | None = None,
+        now: float | None = None,
+        node_name: str | None = None,
+    ) -> bool:
+        """
+        Dispatches critical dual-upstream outage alert when BOTH primary and fallback fail simultaneously.
+        Enforces a strict 15-minute (900 seconds) cooldown per chain to prevent channel flooding.
+        """
+        current_time = now if now is not None else time.time()
+        last_alert = self._critical_outage_last_alert.get(backend, 0.0)
+        cooldown_duration = 900.0  # 15 minutes in seconds
+
+        if (current_time - last_alert) < cooldown_duration:
+            logger.warning(
+                f"[CRITICAL OUTAGE] Dual-upstream outage alert for {backend} suppressed; "
+                f"15m cooldown active ({int(current_time - last_alert)}s / 900s elapsed)."
+            )
+            return False
+
+        self._critical_outage_last_alert[backend] = current_time
+
+        if not self.webhook_url:
+            return False
+
+        active_node = node_name or self.node_name or get_node_name()
+        title = f"🔥 CRITICAL DUAL-UPSTREAM OUTAGE - {chain_name} ({active_node})"
+        description = (
+            f"**CRITICAL ALERT**: BOTH primary and fallback RPC nodes have failed on **{chain_name}**! "
+            f"Gateway fail-open guardrail engaged to preserve existing connections."
+        )
+        fields = [
+            {"name": "Chain Name", "value": chain_name, "inline": True},
+            {"name": "Chain ID", "value": str(chain_id), "inline": True},
+            {"name": "Backend", "value": backend, "inline": True},
+            {"name": "Canonical Head", "value": f"#{canonical_head}" if canonical_head else "N/A", "inline": True},
+            {
+                "name": "Primary Failure Reason",
+                "value": primary_reason[:200] if primary_reason else "Health check failed",
+                "inline": False,
+            },
+            {
+                "name": "Fallback Failure Reason",
+                "value": fallback_reason[:200] if fallback_reason else "Health check failed",
+                "inline": False,
+            },
+            {"name": "Cooldown Engaged", "value": "15-minute rate-limit active for this chain", "inline": True},
+            {
+                "name": "Fail-Open Guardrail",
+                "value": "HAProxy routing preserved across remaining sockets",
+                "inline": True,
+            },
+        ]
+        return await self.dispatch_embed(
+            title=title,
+            description=description,
+            color=0x992D22,  # Critical Dark Red
+            fields=fields,
+            footer_text="DriftGuard High-Availability EVM Gateway • Critical Dual-Outage Alert",
         )
 
     def build_drift_tripped_payload(

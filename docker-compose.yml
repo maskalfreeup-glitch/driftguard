@@ -12,10 +12,10 @@ services:
     logging: *default-logging
     mem_limit: 64m
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-driftguard_redis_secure_pass}
     command: >
       redis-server
-      --requirepass "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+      --requirepass "${REDIS_PASSWORD:-driftguard_redis_secure_pass}"
       --maxmemory 40mb
       --maxmemory-policy allkeys-lru
       --save ""
@@ -24,6 +24,8 @@ services:
       - redis_data:/data
     networks:
       - driftguard_net
+    ports:
+      - "0.0.0.0:6379:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
       interval: 5s
@@ -50,7 +52,7 @@ services:
     env_file:
       - .env
     environment:
-      REDIS_URL: "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0"
+      REDIS_URL: "redis://:${REDIS_PASSWORD:-driftguard_redis_secure_pass}@redis:6379/0"
       HAPROXY_SOCKET_PATH: /run/haproxy/admin.sock
       CHAINS_CONFIG_PATH: /app/sentinel/config/chains.yaml
       ANCHOR_ARB_ONE: ${ANCHOR_ARB_ONE:-}
@@ -59,6 +61,7 @@ services:
       NODE_NAME: ${NODE_NAME:-}
     volumes:
       - ./sentinel/config/chains.yaml:/app/sentinel/config/chains.yaml:ro
+      - ./sentinel/src:/app/sentinel/src:ro
       - haproxy_socket:/run/haproxy
     networks:
       - driftguard_net
@@ -76,40 +79,73 @@ services:
           cpus: '0.5'
           memory: 256M
 
+  x402-vending:
+    build:
+      context: ./x402_vending
+      dockerfile: Dockerfile
+    container_name: driftguard-x402
+    restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 128m
+    env_file:
+      - .env
+    environment:
+      HAPROXY_SOCKET_PATH: /var/run/haproxy/admin.sock
+      PRO_KEYS_MAP_PATH: /etc/haproxy/pro_keys.map
+      PRO_KEYS_DATA_PATH: /data/pro_keys.json
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      X402_PAY_TO_ADDRESS: ${X402_PAY_TO_ADDRESS:-0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b}
+      X402_FACILITATOR_URL: ${X402_FACILITATOR_URL:-https://facilitator.payai.network}
+    volumes:
+      - ./haproxy/pro_keys.map:/etc/haproxy/pro_keys.map:rw
+      - ./x402_vending/data:/data:rw
+      - ./x402_vending/src/templates:/app/src/templates:ro
+      - haproxy_socket:/var/run/haproxy
+    networks:
+      - driftguard_net
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/.well-known/x402.json || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+
   proxy:
     image: haproxy:2.8-alpine
     container_name: driftguard-proxy
     user: root
     restart: unless-stopped
     logging: *default-logging
-    mem_limit: 64m
+    mem_limit: 128m
     depends_on:
       sentinel:
         condition: service_healthy
+      x402-vending:
+        condition: service_healthy
     env_file:
       - .env
-    environment:
-      - GATEWAY_PORT=${GATEWAY_PORT:-8545}
-      - HAPROXY_STATS_PORT=${HAPROXY_STATS_PORT:-8404}
-      - STATS_USER=${STATS_USER:-admin}
-      - STATS_PASSWORD=${STATS_PASSWORD:?Set STATS_PASSWORD in .env}
-      - PRIMARY_RPC_HOST=${PRIMARY_RPC_HOST:-ethereum-sepolia-rpc.publicnode.com}
-      - PRIMARY_RPC_PORT=${PRIMARY_RPC_PORT:-443}
-      - PRIMARY_RPC_PATH=${PRIMARY_RPC_PATH:-/}
-      - FALLBACK_RPC_HOST=${FALLBACK_RPC_HOST:-sepolia.gateway.tenderly.co}
-      - FALLBACK_RPC_PORT=${FALLBACK_RPC_PORT:-443}
-      - FALLBACK_RPC_PATH=${FALLBACK_RPC_PATH:-/}
-      - RATE_LIMIT_PER_10S=${RATE_LIMIT_PER_10S:-200}
     ports:
-      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8545}:${GATEWAY_PORT:-8545}"
-      - "127.0.0.1:${HAPROXY_STATS_PORT:-8404}:${HAPROXY_STATS_PORT:-8404}"
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:8545:8545"
+      - "127.0.0.1:8404:8404"
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./haproxy/pro_keys.map:/etc/haproxy/pro_keys.map:rw
+      - ./ssl:/etc/ssl/driftguard:ro
+      - haproxy_socket:/var/run/haproxy
       - haproxy_socket:/run/haproxy
     networks:
       - driftguard_net
     healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 $${GATEWAY_PORT:-8545} || exit 1"]
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8545 || exit 1"]
       interval: 5s
       timeout: 3s
       retries: 3
@@ -118,7 +154,7 @@ services:
       resources:
         limits:
           cpus: '1.0'
-          memory: 64M
+          memory: 128M
 
 networks:
   driftguard_net:

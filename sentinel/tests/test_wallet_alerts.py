@@ -1,8 +1,8 @@
-import asyncio
-import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import AsyncMock
 
-from sentinel.wallet_alerts import WalletAlertDaemon, CORRIDORS
+import pytest
+
+from sentinel.wallet_alerts import WalletAlertDaemon
 
 
 @pytest.mark.asyncio

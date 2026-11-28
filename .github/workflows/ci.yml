@@ -49,19 +49,15 @@ jobs:
 
       - name: Validate haproxy.cfg syntax
         run: |
+          mkdir -p /tmp/ci-ssl
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout /tmp/ci-ssl/key.pem -out /tmp/ci-ssl/cert.pem \
+            -days 1 -subj "/CN=rpc.driftguard.live"
+          cat /tmp/ci-ssl/cert.pem /tmp/ci-ssl/key.pem > /tmp/ci-ssl/rpc.driftguard.live.pem
           docker run --rm \
-            -e GATEWAY_PORT=8545 \
-            -e HAPROXY_STATS_PORT=8404 \
-            -e STATS_USER=admin \
-            -e STATS_PASSWORD=driftguard_admin_secure_pass \
-            -e PRIMARY_RPC_HOST=ethereum-sepolia-rpc.publicnode.com \
-            -e PRIMARY_RPC_PORT=443 \
-            -e PRIMARY_RPC_PATH=/ \
-            -e FALLBACK_RPC_HOST=sepolia.gateway.tenderly.co \
-            -e FALLBACK_RPC_PORT=443 \
-            -e FALLBACK_RPC_PATH=/ \
-            -e RATE_LIMIT_PER_10S=200 \
             -v ${{ github.workspace }}/haproxy:/usr/local/etc/haproxy:ro \
+            -v ${{ github.workspace }}/haproxy/pro_keys.map:/etc/haproxy/pro_keys.map:ro \
+            -v /tmp/ci-ssl:/etc/ssl/driftguard:ro \
             haproxy:2.8-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
 
   validate-docker:
@@ -127,6 +123,17 @@ jobs:
           ) + '\n')
           PY
 
+      - name: Prepare ephemeral TLS certificate for CI smoke test
+        run: |
+          if [ ! -f ssl/rpc.driftguard.live.pem ]; then
+            mkdir -p ssl
+            openssl req -x509 -newkey rsa:2048 -nodes \
+              -keyout ssl/key.pem -out ssl/cert.pem \
+              -days 1 -subj "/CN=rpc.driftguard.live"
+            cat ssl/cert.pem ssl/key.pem > ssl/rpc.driftguard.live.pem
+            touch ssl/.ci_ephemeral
+          fi
+
       - name: Spin up stack with Docker Compose
         run: |
           docker compose up -d
@@ -135,7 +142,7 @@ jobs:
         run: |
           sleep 5
           for i in {1..15}; do
-            if curl -s http://127.0.0.1:8545/arb > /dev/null; then
+            if curl -sf http://127.0.0.1:8545/healthz > /dev/null; then
               break
             fi
             sleep 1
@@ -143,10 +150,16 @@ jobs:
 
       - name: Execute Gateway & Sentinel Smoke Tests
         run: |
-          curl -f http://127.0.0.1:8545/arb
           curl -f http://127.0.0.1:8545/healthz
+          curl -f -H "Accept: application/json" http://127.0.0.1:8545/
+          curl -f -X POST http://127.0.0.1:8545/arb \
+            -H "Content-Type: application/json" \
+            -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}'
 
       - name: Teardown Stack
         if: always()
         run: |
           docker compose down
+          if [ -f ssl/.ci_ephemeral ]; then
+            rm -rf ssl
+          fi

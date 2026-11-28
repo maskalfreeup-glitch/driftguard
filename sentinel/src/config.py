@@ -39,8 +39,14 @@ def _resolve_anchor_override(chain_entry: dict) -> dict:
     if env_var:
         override_val = os.environ.get(env_var, "").strip()
         if override_val:
-            data["reference_url"] = override_val
-            logger.info("Overriding reference_url for chain '%s' from %s", name, env_var)
+            if override_val != data.get("primary_url") and override_val != data.get("fallback_url"):
+                data["reference_url"] = override_val
+                logger.info("Overriding reference_url for chain '%s' from %s", name, env_var)
+            else:
+                logger.warning(
+                    "Skipping override from %s for chain '%s' because it matches primary/fallback endpoint",
+                    env_var, name
+                )
 
     return data
 
@@ -72,8 +78,8 @@ class ChainConfig(BaseModel):
             parsed_url = urlsplit(fb_url or "")
             if parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.fragment:
                 raise ValueError("reference_fallback_urls must use HTTPS")
-        if len({self.primary_url, self.fallback_url, self.reference_url}) != 3:
-            raise ValueError("primary, fallback, and reference URLs must be independent endpoints")
+        if self.primary_url == self.fallback_url or self.primary_url == self.reference_url:
+            raise ValueError("primary must be independent from fallback and reference endpoints")
         if self.poll_interval <= 0 or self.drift_threshold < 0:
             raise ValueError("poll_interval must be positive and drift_threshold non-negative")
         return self

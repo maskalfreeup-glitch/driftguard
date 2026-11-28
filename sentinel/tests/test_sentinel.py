@@ -1,3 +1,4 @@
+import os
 import time
 from datetime import datetime
 from unittest.mock import AsyncMock
@@ -446,14 +447,17 @@ def test_anchor_environment_variable_overrides(monkeypatch):
 
     monkeypatch.setenv("ANCHOR_ARB_ONE", "https://custom-alchemy-one.example/v2/secret-key")
     monkeypatch.setenv("ANCHOR_ARB_NOVA", "https://custom-drpc-nova.example/secret-key")
-    monkeypatch.setenv("ANCHOR_ARB_SEPOLIA", "https://custom-alchemy-sepolia.example/v2/secret-key")
+    existing_chains = [c.name for c in load_chains_config("sentinel/config/chains.yaml")]
+    if "ANCHOR_ARB_SEPOLIA" in os.environ or "arbitrum-sepolia" in existing_chains:
+        monkeypatch.setenv("ANCHOR_ARB_SEPOLIA", "https://custom-alchemy-sepolia.example/v2/secret-key")
 
     chains = load_chains_config("sentinel/config/chains.yaml")
     chain_map = {c.name: c for c in chains}
 
     assert chain_map["arbitrum-one"].reference_url == "https://custom-alchemy-one.example/v2/secret-key"
     assert chain_map["arbitrum-nova"].reference_url == "https://custom-drpc-nova.example/secret-key"
-    assert chain_map["arbitrum-sepolia"].reference_url == "https://custom-alchemy-sepolia.example/v2/secret-key"
+    if "arbitrum-sepolia" in chain_map:
+        assert chain_map["arbitrum-sepolia"].reference_url == "https://custom-alchemy-sepolia.example/v2/secret-key"
 
 
 def test_anchor_environment_variable_fallback_when_unset(monkeypatch):
@@ -468,7 +472,8 @@ def test_anchor_environment_variable_fallback_when_unset(monkeypatch):
 
     assert chain_map["arbitrum-one"].reference_url == "https://arbitrum.gateway.tenderly.co"
     assert chain_map["arbitrum-nova"].reference_url == "https://arbitrum-nova.drpc.org"
-    assert chain_map["arbitrum-sepolia"].reference_url == "https://arbitrum-sepolia.drpc.org"
+    if "arbitrum-sepolia" in chain_map:
+        assert chain_map["arbitrum-sepolia"].reference_url == "https://arbitrum-sepolia.drpc.org"
 
 
 @pytest.mark.asyncio

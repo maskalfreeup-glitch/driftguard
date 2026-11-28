@@ -95,7 +95,7 @@ x-upstream: primary
 
 ### C. Public Read-Only Status, Sentinel Health & Telemetry Verification
 
-Reviewers and frontends (including [`maskal.space`](https://maskal.space)) can inspect live, sanitized gateway health without accessing internal ports (`:8404` / `:8000`) or private credentials. `https://rpc.driftguard.live/status` returns CORS-enabled (`*`), 10-second cached JSON containing per-chain `failover_ready` states and separated `origin_rpc` vs. `edge_gate` counts:
+Reviewers and frontends (including [`driftguard.live`](https://driftguard.live)) can inspect live, sanitized gateway health without accessing internal ports (`:8404` / `:8000`) or private credentials. `https://rpc.driftguard.live/status` returns CORS-enabled (`*`), 10-second cached JSON containing per-chain `failover_ready` states and separated `origin_rpc` vs. `edge_gate` counts:
 
 ```bash
 # Public read-only status summary (cached 10s TTL, rate-limited, no internal IPs or keys)
@@ -511,7 +511,7 @@ Maintaining high-availability testnet and mainnet infrastructure requires dedica
 
 - **Patreon**: [patreon.com/maskal](https://patreon.com/maskal)
 - **GitHub Sponsors**: [github.com/sponsors/maskalfreeup-glitch](https://github.com/sponsors/maskalfreeup-glitch)
-- **Direct Web3 / Infrastructure Sponsorship**: [https://maskal.space](https://maskal.space)
+- **Direct Web3 / Infrastructure Sponsorship**: [https://driftguard.live](https://driftguard.live)
 
 ---
 

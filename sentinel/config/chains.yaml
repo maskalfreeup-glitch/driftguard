@@ -9,7 +9,7 @@ chains:
       - "https://arbitrum-one-rpc.publicnode.com"
       - "https://arb1.arbitrum.io/rpc"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "arbitrum-nova"
     chain_id: 42170
     backend: "be_nova"
@@ -20,7 +20,7 @@ chains:
       - "https://arbitrum-nova-rpc.publicnode.com"
       - "https://nova.arbitrum.io/rpc"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
     fail_open: true
   - name: "ethereum"
     chain_id: 1
@@ -32,7 +32,7 @@ chains:
       - "https://eth.drpc.org"
       - "https://ethereum-rpc.publicnode.com"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "base"
     chain_id: 8453
     backend: "be_base"
@@ -43,7 +43,7 @@ chains:
       - "https://1rpc.io/base"
       - "https://mainnet.base.org"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "optimism"
     chain_id: 10
     backend: "be_op"
@@ -54,7 +54,7 @@ chains:
       - "https://1rpc.io/op"
       - "https://mainnet.optimism.io"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "polygon"
     chain_id: 137
     backend: "be_pol"
@@ -65,7 +65,7 @@ chains:
       - "https://1rpc.io/matic"
       - "https://polygon.drpc.org"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "bsc"
     chain_id: 56
     backend: "be_bsc"
@@ -76,7 +76,7 @@ chains:
       - "https://bsc-rpc.publicnode.com"
       - "https://bsc-dataseed.bnbchain.org"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "avax"
     chain_id: 43114
     backend: "be_avax"
@@ -87,7 +87,7 @@ chains:
       - "https://avalanche-c-chain-rpc.publicnode.com"
       - "https://api.avax.network/ext/bc/C/rpc"
     drift_threshold: 6
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "linea"
     chain_id: 59144
     backend: "be_linea"
@@ -98,7 +98,7 @@ chains:
       - "https://linea-rpc.publicnode.com"
       - "https://rpc.linea.build"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "scroll"
     chain_id: 534352
     backend: "be_scroll"
@@ -109,7 +109,7 @@ chains:
       - "https://scroll-rpc.publicnode.com"
       - "https://rpc.scroll.io"
     drift_threshold: 4
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "zksync"
     chain_id: 324
     backend: "be_zksync"
@@ -120,18 +120,17 @@ chains:
       - "https://zksync.drpc.org"
       - "https://mainnet.era.zksync.io"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "blast"
     chain_id: 81457
     backend: "be_blast"
     primary_url: "https://blast.api.pocket.network"
     fallback_url: "https://lb.routeme.sh/rpc/evm/81457"
-    reference_url: "https://api-blast-mainnet-archive.n.dwellir.com/2ccf18bf-2916-4198-8856-42172854353c"
+    reference_url: "https://81457.rpc.thirdweb.com"
     reference_fallback_urls:
       - "https://lb.routeme.sh/rpc/evm/81457"
-      - "https://blast.api.pocket.network"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 15.0
     fail_open: true
   - name: "mantle"
     chain_id: 5000
@@ -143,7 +142,7 @@ chains:
       - "https://mantle-rpc.publicnode.com"
       - "https://rpc.mantle.xyz"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "sonic"
     chain_id: 146
     backend: "be_sonic"
@@ -154,7 +153,7 @@ chains:
       - "https://sonic-rpc.publicnode.com"
       - "https://rpc.soniclabs.com"
     drift_threshold: 8
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "robinhood"
     chain_id: 4663
     expected_chain_id_hex: "0x1237"
@@ -166,7 +165,7 @@ chains:
       - "https://4663.rpc.thirdweb.com"
       - "https://robinhood-rpc.publicnode.com"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 2.0
   - name: "robinhood-testnet"
     chain_id: 46630
     expected_chain_id_hex: "0xb626"
@@ -178,4 +177,4 @@ chains:
       - "https://robinhood-testnet.drpc.org"
       - "https://rpc.testnet.chain.robinhood.com"
     drift_threshold: 5
-    poll_interval: 0.2
+    poll_interval: 2.0

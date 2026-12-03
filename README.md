@@ -2,7 +2,7 @@
 
 [![Status](https://img.shields.io/badge/status-active-emerald.svg)](https://github.com/maskalfreeup-glitch/driftguard)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/DZBDJSsSzN)
-[![Container limits](https://img.shields.io/badge/container%20memory%20limits-120MiB-blue.svg)](https://github.com/maskalfreeup-glitch/driftguard)
+[![Container limits](https://img.shields.io/badge/container%20memory%20limits-576MiB-blue.svg)](https://github.com/maskalfreeup-glitch/driftguard)
 [![License: MIT](https://img.shields.io/badge/license-MIT-gray.svg)](LICENSE)
 [![Patreon](https://img.shields.io/badge/patreon-sponsor-orange.svg?logo=patreon)](https://patreon.com/maskal)
 [![GitHub Sponsors](https://img.shields.io/badge/sponsor-GitHub-ea4aaa.svg?logo=github)](https://github.com/sponsors/maskalfreeup-glitch)
@@ -54,12 +54,12 @@ Reviewers and operators can verify DriftGuard's public reference testbed from an
 
 ### A. Multi-Chain Ingress Verification (Edge Smoke Test)
 
-Verifies that the Cloudflare tunnel, HAProxy routing tables, and upstream providers are active across Arbitrum networks:
+Verifies that the Cloudflare tunnel, HAProxy routing tables, and upstream providers are active across Arbitrum One and Arbitrum Nova:
 
 ```bash
 # Arbitrum One (Primary Route)
 curl -s -w "\nHTTP Status: %{http_code} | Total Latency: %{time_total}s\n" \
-  -X POST https://rpc.driftguard.live/arb \
+  -X POST https://rpc.driftguard.live/arb1 \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
 
@@ -68,20 +68,14 @@ curl -s -w "\nHTTP Status: %{http_code} | Total Latency: %{time_total}s\n" \
   -X POST https://rpc.driftguard.live/nova \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
-
-# Arbitrum Sepolia (Nitro Testnet)
-curl -s -w "\nHTTP Status: %{http_code} | Total Latency: %{time_total}s\n" \
-  -X POST https://rpc.driftguard.live/arb-sepolia \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
 ```
 
 ### B. Inspect L7 Gateway Headers & Routing Metadata
 
 ```bash
-curl -i -s -X POST https://rpc.driftguard.live/arb \
+curl -i -s -X POST https://rpc.driftguard.live/arb1 \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' | grep -E 'HTTP/|x-driftguard|x-upstream|result'
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' | grep -E 'HTTP/|x-driftguard|result'
 ```
 
 *Expected Output:*
@@ -89,7 +83,7 @@ curl -i -s -X POST https://rpc.driftguard.live/arb \
 ```http
 HTTP/2 200
 x-driftguard-gateway: HAProxy-L7
-x-upstream: primary
+x-driftguard-layer: origin-rpc
 {"jsonrpc":"2.0","id":1,"result":"0x..."}
 ```
 
@@ -121,9 +115,9 @@ cd ~/driftguard
 
 ## 🌐 Multi-Chain Ecosystem & Live Snapshot
 
-- **Public Gateway Routes (16 EVM Networks at `https://rpc.driftguard.live`):** `/arb` (Arbitrum One), `/nova` (Arbitrum Nova), `/eth` (Ethereum), `/base` (Base), `/op` (Optimism), `/pol` (Polygon), `/bsc` (BSC), `/avax` (Avalanche C-Chain), `/linea` (Linea), `/scroll` (Scroll), `/zksync` (zkSync Era), `/blast` (Blast), `/mantle` (Mantle), `/sonic` (Sonic), `/robinhood` (Robinhood Chain Mainnet, `4663`), `/robinhood-testnet` (Robinhood Chain Testnet, `46630`), plus `/status` and `/healthz`.
-- **Ethereum Chain Registry Submission:** [`ethereum-lists/chains` PR #9090](https://github.com/ethereum-lists/chains/pull/9090) (`Add DriftGuard high-availability RPC endpoints for 14 EVM chains`, now expanded to 16 networks with Robinhood Chain Mainnet & Testnet).
-- **Live Post-Fix Telemetry Snapshot:** See [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) for live 16-chain readiness and separated `origin-rpc` (`100.0%` HAProxy origin availability, `0` `502`/`503` errors) vs. `edge-gate` (`403`/`429`) metrics.
+- **Public Gateway Routes (16 EVM Networks at `https://rpc.driftguard.live`):** `/arb1` (or `/arb`, Arbitrum One), `/nova` (Arbitrum Nova), `/eth` (Ethereum), `/base` (Base), `/op` (Optimism), `/pol` (Polygon), `/bsc` (BSC), `/avax` (Avalanche C-Chain), `/linea` (Linea), `/scroll` (Scroll), `/zksync` (zkSync Era), `/blast` (Blast), `/mantle` (Mantle), `/sonic` (Sonic), `/robinhood` (Robinhood Chain Mainnet, `4663`), `/robinhood-testnet` (Robinhood Chain Testnet, `46630`), plus `/status` and `/healthz`.
+- **Ethereum Chain Registry Submission:** [`ethereum-lists/chains` PR #9090](https://github.com/ethereum-lists/chains/pull/9090) (`Add DriftGuard high-availability RPC endpoints for 14 EVM chains`; the live gateway additionally serves `/robinhood` and `/robinhood-testnet` for 16 total routes).
+- **Live Telemetry & Status:** Query [`https://rpc.driftguard.live/status`](https://rpc.driftguard.live/status) (10s cached JSON) and [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) for live chain readiness, `origin_5xx` / `availability_pct` counters, and separated `origin-rpc` vs. `edge-gate` (`403`/`429`) metrics.
 
 ---
 
@@ -140,7 +134,7 @@ When an Orbit L3 chain node or validator ingress encounters a sequencer stall or
 3. **Unpredictable Failover Latency in Custom Rollup Environments:**  
    In custom Orbit L3 architectures with dedicated sequencers and batch posters, naive load balancers take 10–30 seconds to trip HTTP health-check timeouts. This stall window causes relayer backpressure, session keys to fail validation, and player dropouts.
 
-DriftGuard eliminates this entirely: an out-of-band asynchronous consensus sentinel checks tip progression and canonical anchors every 200ms, commanding HAProxy via a UNIX domain socket to drain stalled upstreams in **< 130ms** with zero dropped packets.
+DriftGuard eliminates this entirely: an out-of-band asynchronous consensus sentinel checks tip progression and canonical anchors on configurable per-chain intervals (`2.0s` default in production, `15.0s` for Blast, `200ms` in the chaos testbed), commanding HAProxy via a UNIX domain socket to drain stalled upstreams in **< 130ms** with zero dropped packets.
 
 ---
 
@@ -159,13 +153,13 @@ During a live incident on October 4, 2026, the primary Arbitrum One upstream pro
 
 ### 2. Verified Autocannon Benchmark Suite
 
-The following synthetic benchmark was executed against the live edge gateway (`https://rpc.driftguard.live/arb`) using `autocannon` firing sustained concurrent `eth_blockNumber` queries over HTTP/2:
+The following synthetic benchmark was executed against the live edge gateway (`https://rpc.driftguard.live/arb1`, also aliased at `/arb`) using `autocannon` firing sustained concurrent `eth_blockNumber` queries over HTTP/2:
 
 ```bash
 npx autocannon -c 10 -r 20 -d 30 -m POST \
   -H "Content-Type: application/json" \
   -b '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
-  --latency https://rpc.driftguard.live/arb
+  --latency https://rpc.driftguard.live/arb1
 ```
 
 | Metric | Measured Value | Operational Guarantee |
@@ -179,7 +173,7 @@ npx autocannon -c 10 -r 20 -d 30 -m POST \
 | **Latency (p90)** | **456 ms** | Resilient against public network jitter |
 | **Latency (p99)** | **956 ms** | Sub-second tail latency ceiling |
 | **HAProxy Routing Overhead** | **< 3 ms** | Native C runtime routing & stick-table enforcement |
-| **Total Memory Footprint** | **~42 MB RAM** | HAProxy (18 MB) + Sentinel (24 MB) within 180 MB sidecar budget |
+| **Total Memory Footprint** | **~42 MB RSS (measured)** | HAProxy (18 MB) + Sentinel (24 MB) within Compose sidecar limits |
 
 > **Failover Transition Speed:** In automated chaos drills (`./scripts/test_failover.sh`), synthetic failover socket transitions execute in **under 130 ms**, routing the next sequential request to the fallback pool with zero client-facing HTTP 5xx errors.
 
@@ -213,7 +207,7 @@ DriftGuard enforces a strict architectural boundary between client JSON-RPC ingr
    - Enforces per-IP anti-abuse rate limits via stick-tables and response compression with < 3ms forwarding overhead.
 2. **Control Plane (Async Python Consensus Sentinel):**
    - Autonomous background daemon (FastAPI + asyncio + Redis) running out-of-band with zero client latency impact.
-   - Polls an independent **Canonical Consensus Anchor** (dRPC Multi-Provider / authenticated endpoint) and upstream nodes every 200ms.
+   - Polls an independent **Canonical Consensus Anchor** (dRPC Multi-Provider / authenticated endpoint) and upstream nodes (`2.0s` default interval, `15.0s` for Blast).
    - Continuously verifies block height progression, syncing state (`eth_syncing`), and network identity (`eth_chainId`).
 3. **Cutover Mechanism (Sub-130ms Dynamic Socket Drain):**
    - Issues atomic administrative commands (`set server <backend>/<server> state maint`) over the local HAProxy UNIX socket (`/run/haproxy/admin.sock`).
@@ -228,7 +222,7 @@ DriftGuard enforces a strict architectural boundary between client JSON-RPC ingr
                                   |
                                   v
                       +-----------------------+
-                      |   HAProxy L7 Gateway  | (Port 8545, mem_limit: 64m)
+                      |   HAProxy L7 Gateway  | (Port 8545, mem_limit: 128m)
                       |  Active-Passive Pools |
                       +-----------+-----------+
                         /                   \
@@ -244,8 +238,8 @@ DriftGuard enforces a strict architectural boundary between client JSON-RPC ingr
                      |  Sync & Drift Probing   |
                      |                         |
             +--------+-------------------------+--------+
-            |        Async Sentinel Health Daemon       | (Port 8000, mem_limit: 96m)
-            |  • Independent per-chain poll loops (200ms)|
+            |        Async Sentinel Health Daemon       | (Port 8000, mem_limit: 256m)
+            |  • Independent per-chain poll loops (2.0s)|
             |  • Drift Anomaly Threshold (4 blocks ~ 1s)|
             |  • HAProxy UNIX Socket Runtime Control    |
             |  • Zero-Overhead Discord Incident Alerts  |
@@ -264,12 +258,12 @@ DriftGuard enforces a strict architectural boundary between client JSON-RPC ingr
 
 ```mermaid
 flowchart TD
-    Client["Session Relayers & Dedicated Game Servers\n(Standard JSON-RPC :8545)"] -->|HTTP / WS JSON-RPC| HAP["HAProxy L7 Sidecar\n(:8545, mem_limit: 64M)"]
+    Client["Session Relayers & Dedicated Game Servers\n(Standard JSON-RPC :8545)"] -->|HTTP / WS JSON-RPC| HAP["HAProxy L7 Sidecar\n(:8545, mem_limit: 128M)"]
     
     HAP -->|Active Routing: Healthy| P["Primary RPC / Sequencer\n(Local Orbit Sequencer)"]
     HAP -.->|Failover: <130ms Socket Maint| F["Fallback RPC Pool\n(Backup Nitro Replica / Hosted)"]
     
-    subgraph Sentinel_Engine ["DriftGuard Sentinel & Redis (Memory Limit: 120MiB)"]
+    subgraph Sentinel_Engine ["DriftGuard Sentinel & Redis (Sentinel 256MiB / Redis 64MiB)"]
         S["Async Sentinel Daemon (:8000)\n(FastAPI + asyncio + httpx)"]
         R[("Redis Engine\n(Telemetry Cache)")]
         S <--> R
@@ -352,31 +346,25 @@ docker compose up -d
 
 ### Verify Local Gateway Ingress
 
-DriftGuard provides unified path-based ingress for Arbitrum One, Arbitrum Nova, and Sepolia. Upstream path-stripping ensures upstream JSON-RPC endpoints receive clean root requests:
+DriftGuard provides unified path-based ingress for Arbitrum One and Arbitrum Nova (plus 14 additional EVM networks in `sentinel/config/chains.yaml`). Upstream path-stripping ensures upstream JSON-RPC endpoints receive clean root requests:
 
 ```bash
 # 1. Arbitrum One (Chain ID 42161 / 0xa4b1)
 curl -sS -X POST \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
-  http://127.0.0.1:8545/arb
+  http://127.0.0.1:8545/arb1
 
 # 2. Arbitrum Nova (Chain ID 42170 / 0xa4ba)
 curl -sS -X POST \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
   http://127.0.0.1:8545/nova
-
-# 3. Arbitrum Sepolia Testnet (Chain ID 421614 / 0x66eee)
-curl -sS -X POST \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' \
-  http://127.0.0.1:8545/arb-sepolia
 ```
 
 ### Local Observability Endpoints
 
-- **Gateway JSON-RPC**: `http://127.0.0.1:8545` (`/arb`, `/nova`, `/arb-sepolia`)
+- **Gateway JSON-RPC**: `http://127.0.0.1:8545` (`/arb1`, `/arb`, `/nova`, etc.)
 - **HAProxy Stats & Prometheus Exporter**: `http://127.0.0.1:8404/stats`
 - **HAProxy Metrics**: `http://127.0.0.1:8404/metrics`
 - **Sentinel Diagnostic Telemetry**: `http://127.0.0.1:8000/status`
@@ -438,32 +426,39 @@ All runtime configurations are decoupled into `.env.example`:
 | `FAILURE_THRESHOLD` | `2` | Consecutive failed checks to declare UNHEALTHY |
 | `RECOVERY_THRESHOLD` | `2` | Consecutive healthy checks before restoring node |
 
-### Container Memory Limits (180 MiB Total Budget)
+### Container Memory Limits (576 MiB Default Compose Budget)
 
-Compose applies strict per-container cgroup limits totaling under 180 MiB:
+Compose applies explicit per-container cgroup limits across the 4-service stack (`dg-node3` raises `proxy` and `x402-vending` to `512m` for edge traffic):
 
 ```yaml
 services:
   proxy:
-    mem_limit: 64m       # Max 64MiB RAM (HAProxy C runtime)
+    mem_limit: 128m      # Max 128MiB RAM in default Compose (512m on dg-node3)
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  sentinel:
+    mem_limit: 256m      # Max 256MiB RAM (FastAPI / asyncio)
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  x402-vending:
+    mem_limit: 128m      # Max 128MiB RAM (API key & x402 vending)
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  redis:
+    mem_limit: 64m       # Max 64MiB RAM (In-memory telemetry)
     deploy:
       resources:
         limits:
           memory: 64M
-
-  sentinel:
-    mem_limit: 96m       # Max 96MiB RAM (FastAPI / asyncio)
-    deploy:
-      resources:
-        limits:
-          memory: 96M
-
-  redis:
-    mem_limit: 32m       # Max 32MiB RAM (In-memory telemetry)
-    deploy:
-      resources:
-        limits:
-          memory: 32M
 ```
 
 ---

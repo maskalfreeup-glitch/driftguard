@@ -38,20 +38,19 @@ chains:
     backend: "be_base"
     primary_url: "https://base-rpc.publicnode.com"
     fallback_url: "https://mainnet.base.org"
-    reference_url: "https://1rpc.io/base"
+    reference_url: "https://base.gateway.tenderly.co"
     reference_fallback_urls:
-      - "https://1rpc.io/base"
+      - "https://base.meowrpc.com"
       - "https://mainnet.base.org"
-    drift_threshold: 4
+    drift_threshold: 12
     poll_interval: 2.0
   - name: "optimism"
     chain_id: 10
     backend: "be_op"
     primary_url: "https://optimism-rpc.publicnode.com"
     fallback_url: "https://mainnet.optimism.io"
-    reference_url: "https://1rpc.io/op"
+    reference_url: "https://optimism.gateway.tenderly.co"
     reference_fallback_urls:
-      - "https://1rpc.io/op"
       - "https://mainnet.optimism.io"
     drift_threshold: 4
     poll_interval: 2.0
@@ -60,29 +59,28 @@ chains:
     backend: "be_pol"
     primary_url: "https://polygon-bor-rpc.publicnode.com"
     fallback_url: "https://polygon.drpc.org"
-    reference_url: "https://1rpc.io/matic"
+    reference_url: "https://polygon.gateway.tenderly.co"
     reference_fallback_urls:
-      - "https://1rpc.io/matic"
       - "https://polygon.drpc.org"
-    drift_threshold: 4
+    drift_threshold: 8
     poll_interval: 2.0
   - name: "bsc"
     chain_id: 56
     backend: "be_bsc"
     primary_url: "https://bsc-dataseed.bnbchain.org"
     fallback_url: "https://bsc-rpc.publicnode.com"
-    reference_url: "https://1rpc.io/bnb"
+    reference_url: "https://bsc.meowrpc.com"
     reference_fallback_urls:
+      - "https://binance.nodereal.io"
       - "https://bsc-rpc.publicnode.com"
-      - "https://bsc-dataseed.bnbchain.org"
-    drift_threshold: 5
+    drift_threshold: 15
     poll_interval: 2.0
   - name: "avax"
     chain_id: 43114
     backend: "be_avax"
     primary_url: "https://api.avax.network/ext/bc/C/rpc"
     fallback_url: "https://avalanche-c-chain-rpc.publicnode.com"
-    reference_url: "https://1rpc.io/avax/c"
+    reference_url: "https://avalanche.drpc.org"
     reference_fallback_urls:
       - "https://avalanche-c-chain-rpc.publicnode.com"
       - "https://api.avax.network/ext/bc/C/rpc"
@@ -93,7 +91,7 @@ chains:
     backend: "be_linea"
     primary_url: "https://rpc.linea.build"
     fallback_url: "https://linea-rpc.publicnode.com"
-    reference_url: "https://1rpc.io/linea"
+    reference_url: "https://linea.drpc.org"
     reference_fallback_urls:
       - "https://linea-rpc.publicnode.com"
       - "https://rpc.linea.build"
@@ -104,7 +102,7 @@ chains:
     backend: "be_scroll"
     primary_url: "https://rpc.scroll.io"
     fallback_url: "https://scroll-rpc.publicnode.com"
-    reference_url: "https://1rpc.io/scroll"
+    reference_url: "https://scroll.drpc.org"
     reference_fallback_urls:
       - "https://scroll-rpc.publicnode.com"
       - "https://rpc.scroll.io"
@@ -126,9 +124,9 @@ chains:
     backend: "be_blast"
     primary_url: "https://blast.api.pocket.network"
     fallback_url: "https://lb.routeme.sh/rpc/evm/81457"
-    reference_url: "https://81457.rpc.thirdweb.com"
+    reference_url: "https://lb.routeme.sh/rpc/evm/81457"
     reference_fallback_urls:
-      - "https://lb.routeme.sh/rpc/evm/81457"
+      - "https://blast.api.pocket.network"
     drift_threshold: 5
     poll_interval: 15.0
     fail_open: true
@@ -148,7 +146,7 @@ chains:
     backend: "be_sonic"
     primary_url: "https://rpc.soniclabs.com"
     fallback_url: "https://sonic-rpc.publicnode.com"
-    reference_url: "https://1rpc.io/sonic"
+    reference_url: "https://sonic.drpc.org"
     reference_fallback_urls:
       - "https://sonic-rpc.publicnode.com"
       - "https://rpc.soniclabs.com"
@@ -170,11 +168,10 @@ chains:
     chain_id: 46630
     expected_chain_id_hex: "0xb626"
     backend: "be_robinhood_testnet"
-    primary_url: "https://46630.rpc.thirdweb.com"
+    primary_url: "https://robinhood-sepolia-rpc.publicnode.com"
     fallback_url: "https://rpc.testnet.chain.robinhood.com"
-    reference_url: "https://robinhood-sepolia-rpc.publicnode.com"
+    reference_url: "https://robinhood-testnet.drpc.org"
     reference_fallback_urls:
-      - "https://robinhood-testnet.drpc.org"
       - "https://rpc.testnet.chain.robinhood.com"
     drift_threshold: 5
     poll_interval: 2.0

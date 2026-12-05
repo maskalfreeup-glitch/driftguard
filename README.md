@@ -490,7 +490,7 @@ make test
 
 ## 🤝 Ecosystem & Pilot Partners
 
-- **Grant Application Dossier:** Read the official Arbitrum Foundation grant application in [`ARBITRUM_GRANT_PROPOSAL.md`](ARBITRUM_GRANT_PROPOSAL.md).
+- **Grant Application Dossier:** Read the official Arbitrum Foundation grant application in [`docs/archive/ARBITRUM_GRANT_PROPOSAL.md`](docs/archive/ARBITRUM_GRANT_PROPOSAL.md).
 - **Live Telemetry & Reliability Snapshot:** Review separated `origin-rpc` vs. `edge-gate` metrics in [`docs/GRANT_TELEMETRY_SNAPSHOT.md`](docs/GRANT_TELEMETRY_SNAPSHOT.md) and live [`https://rpc.driftguard.live/status`](https://rpc.driftguard.live/status).
 - **Ethereum Chain Registry PR:** [`ethereum-lists/chains#9090`](https://github.com/ethereum-lists/chains/pull/9090).
 - **Pilot Partner LOI:** Review the ecosystem evaluation record in [`docs/PILOT_PARTNER_LOI.md`](docs/PILOT_PARTNER_LOI.md).

@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from .config import (
     ACCEPTED_NETWORKS,
     CLAIMED_TXS_DATA_PATH,
+    DEFAULT_PAYMENT_NETWORK,
     DISCORD_WEBHOOK_URL,
     HAPROXY_SOCKET_PATH,
     PRO_KEYS_DATA_PATH,
@@ -212,7 +213,7 @@ async def root_handler(request: Request):
                     "rate_limit_rps": 8,
                     "batch_limit": "5 calls per batch max",
                     "methods": "read-only allowlist",
-                    "endpoints": ["/eth", "/arb", "/nova", "/base", "/op", "/pol", "/bsc", "/avax", "/linea", "/scroll", "/zksync", "/blast", "/mantle", "/sonic"]
+                    "endpoints": ["/eth", "/arb", "/nova", "/robinhood", "/base", "/op", "/pol", "/bsc", "/avax", "/linea", "/scroll", "/zksync", "/blast", "/mantle", "/sonic"]
                 },
                 "pro": {
                     "pricing": "$25/mo or $0.10/hr · $1/day USDC via instant auto-mint",
@@ -448,6 +449,7 @@ async def usdc_claim_handler(payload: UsdcClaimRequest):
             "arbitrum": f"https://rpc.driftguard.live/v1/{new_key}/arb",
             "ethereum": f"https://rpc.driftguard.live/v1/{new_key}/eth",
             "nova": f"https://rpc.driftguard.live/v1/{new_key}/nova",
+            "robinhood": f"https://rpc.driftguard.live/v1/{new_key}/robinhood",
             "base": f"https://rpc.driftguard.live/v1/{new_key}/base",
             "optimism": f"https://rpc.driftguard.live/v1/{new_key}/op",
             "polygon": f"https://rpc.driftguard.live/v1/{new_key}/pol",
@@ -520,6 +522,7 @@ async def x402_discovery():
             {"name": "arbitrum-one", "chain_id": 42161, "path": "/arb", "caip2": "eip155:42161"},
             {"name": "ethereum", "chain_id": 1, "path": "/eth", "caip2": "eip155:1"},
             {"name": "arbitrum-nova", "chain_id": 42170, "path": "/nova", "caip2": "eip155:42170"},
+            {"name": "robinhood", "chain_id": 4663, "path": "/robinhood", "caip2": "eip155:4663"},
             {"name": "base", "chain_id": 8453, "path": "/base", "caip2": "eip155:8453"},
             {"name": "optimism", "chain_id": 10, "path": "/op", "caip2": "eip155:10"},
             {"name": "polygon", "chain_id": 137, "path": "/pol", "caip2": "eip155:137"},
@@ -532,6 +535,7 @@ async def x402_discovery():
             {"name": "mantle", "chain_id": 5000, "path": "/mantle", "caip2": "eip155:5000"},
             {"name": "sonic", "chain_id": 146, "path": "/sonic", "caip2": "eip155:146"}
         ],
+        "defaultPaymentNetwork": DEFAULT_PAYMENT_NETWORK,
         "tiers": {
             "standard": {
                 "price_usd": 0,
@@ -561,8 +565,8 @@ async def x402_discovery():
             }
         },
         "usdc_contracts": {
-            "base": USDC_CONTRACTS["base"],
             "arbitrum": USDC_CONTRACTS["arbitrum"],
+            "base": USDC_CONTRACTS["base"],
             "polygon": USDC_CONTRACTS["polygon"]
         }
     }
@@ -579,6 +583,7 @@ async def llms_txt():
 - Endpoints:
   * Arbitrum One:     https://rpc.driftguard.live/arb
   * Arbitrum Nova:    https://rpc.driftguard.live/nova
+  * Robinhood Chain:  https://rpc.driftguard.live/robinhood
   * Ethereum:         https://rpc.driftguard.live/eth
   * Base:             https://rpc.driftguard.live/base
   * Optimism:         https://rpc.driftguard.live/op
@@ -604,7 +609,7 @@ AI agents and bots can self-provision active Pro keys via two autonomous machine
 ### Method A: x402 V2 Protocol (POST /v1/x402/mint)
 1. Send POST https://rpc.driftguard.live/v1/x402/mint?tier=day
 2. Receive HTTP 402 with PAYMENT-REQUIRED header.
-3. Sign transaction/EIP-712 transfer with atomic USDC on Base (eip155:8453), Arbitrum One (eip155:42161), or Polygon (eip155:137).
+3. Sign transaction/EIP-712 transfer with atomic USDC on Arbitrum One (eip155:42161), Base (eip155:8453), or Polygon (eip155:137).
 4. Repeat request with PAYMENT-SIGNATURE header.
 5. Receive HTTP 200 with active /v1/<key>/<chain> endpoints.
 
@@ -612,8 +617,8 @@ AI agents and bots can self-provision active Pro keys via two autonomous machine
 1. Send atomic USDC directly to our official receiving wallet:
    - Pay-To Address: {X402_PAY_TO_ADDRESS}
    - Supported Networks & USDC Contracts:
-     * Base:     0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
      * Arbitrum: 0xaf88d065e77c8cC2239327C5EDb3A432268e5831
+     * Base:     0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
      * Polygon:  0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359
    - Amounts:
      * $0.10 USDC (100,000 units)  -> 1-Hour Micro Key (150 RPS)
@@ -622,7 +627,7 @@ AI agents and bots can self-provision active Pro keys via two autonomous machine
 2. Submit tx_hash to mint your key:
    curl -X POST https://rpc.driftguard.live/v1/usdc/claim \\
      -H "Content-Type: application/json" \\
-     -d '{{"network": "base", "tx_hash": "0x..."}}'
+     -d '{{"network": "arbitrum", "tx_hash": "0x..."}}'
 3. Receive HTTP 200 with live Pro key immediately hot-loaded into HAProxy.
 """
     return doc
@@ -662,6 +667,8 @@ async def x402_mint(
             "extra": {
                 "tier": tier_cfg.name,
                 "chain_name": net_info["chain_name"],
+                "symbol": net_info["symbol"],
+                "decimals": net_info["decimals"],
                 "duration_seconds": tier_cfg.duration_seconds
             }
         })
@@ -700,7 +707,7 @@ async def x402_mint(
         )
 
     # Optional: Facilitator settlement call
-    network_used = "eip155:8453"
+    network_used = DEFAULT_PAYMENT_NETWORK
     tx_hash = f"0x{secrets.token_hex(32)}"
     settled_ok = True
 
@@ -799,6 +806,7 @@ async def x402_mint(
             "arbitrum": f"https://rpc.driftguard.live/v1/{new_key}/arb",
             "ethereum": f"https://rpc.driftguard.live/v1/{new_key}/eth",
             "nova": f"https://rpc.driftguard.live/v1/{new_key}/nova",
+            "robinhood": f"https://rpc.driftguard.live/v1/{new_key}/robinhood",
             "base": f"https://rpc.driftguard.live/v1/{new_key}/base",
             "optimism": f"https://rpc.driftguard.live/v1/{new_key}/op",
             "polygon": f"https://rpc.driftguard.live/v1/{new_key}/pol",

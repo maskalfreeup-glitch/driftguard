@@ -36,16 +36,18 @@ TIERS = {
     )
 }
 
+DEFAULT_PAYMENT_NETWORK = "eip155:42161"
+
 ACCEPTED_NETWORKS = {
-    "eip155:8453": {
-        "chain_name": "Base Mainnet",
-        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        "symbol": "USDC",
-        "decimals": 6
-    },
     "eip155:42161": {
         "chain_name": "Arbitrum One",
         "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+        "symbol": "USDC",
+        "decimals": 6
+    },
+    "eip155:8453": {
+        "chain_name": "Base Mainnet",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "symbol": "USDC",
         "decimals": 6
     },
@@ -83,7 +85,7 @@ RPC_GATEWAY_URL = os.environ.get("RPC_GATEWAY_URL", "http://driftguard-proxy:854
 TRANSFER_EVENT_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 USDC_CONTRACTS = {
-    "base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "arbitrum": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "polygon": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
 }

@@ -81,6 +81,62 @@
       border-bottom: 1px solid var(--card-border);
     }
 
+    .header-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .brand-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-tag span.accent {
+      color: var(--primary-light);
+    }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .header-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 0.28rem 0.72rem;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.2s ease;
+    }
+
+    .header-link-pill:hover {
+      color: var(--primary-light);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
     .hero-grid {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -1324,6 +1380,16 @@
 <body>
   <div class="container">
     <header>
+      <div class="header-topbar">
+        <a href="#networks" class="brand-tag">
+          <span class="pulse"></span>
+          DRIFTGUARD <span class="accent">// RPC.DRIFTGUARD.LIVE</span>
+        </a>
+        <nav class="header-links" aria-label="DriftGuard Resources">
+          <a href="https://driftguard.live" target="_blank" rel="noopener noreferrer" class="header-link-pill">Status &amp; Docs (driftguard.live) ↗</a>
+          <a href="https://github.com/maskalfreeup-glitch/driftguard" target="_blank" rel="noopener noreferrer" class="header-link-pill">GitHub Core ↗</a>
+        </nav>
+      </div>
       <div class="hero-grid">
         <!-- Left Column: Main Headline, Subtitle, Free Endpoints CTA, Stat Metrics -->
         <div class="hero-main">
@@ -1343,13 +1409,13 @@
           </p>
 
           <div class="hero-actions" style="margin-bottom: 2rem;">
-            <a href="#networks" class="hero-btn hero-btn-ghost">Explore 14 Free Endpoints ↓</a>
+            <a href="#networks" class="hero-btn hero-btn-ghost">Explore 15 Free Endpoints ↓</a>
           </div>
 
           <!-- 4-Metric Glassmorphic Telemetry Strip -->
           <div class="telemetry-strip">
             <div class="telemetry-item">
-              <div class="telemetry-val emerald">14</div>
+              <div class="telemetry-val emerald">15</div>
               <div class="telemetry-lbl">Live EVM Chains</div>
             </div>
             <div class="telemetry-item">
@@ -1391,7 +1457,7 @@
                   <span class="price-sub">· $0.83/day</span>
                 </div>
               </div>
-              <div class="radio-card-subtitle">300 RPS · All 14 EVM Chains · eth_getLogs &amp; Unlimited Batch</div>
+              <div class="radio-card-subtitle">300 RPS · All 15 EVM Chains · eth_getLogs &amp; Unlimited Batch</div>
             </div>
 
             <!-- Tier 2: Day Pass — 24h ($1.00) -->
@@ -1432,10 +1498,10 @@
             <div class="summary-network-row">
               <span class="summary-label">Network</span>
               <div class="segmented-network-control">
-                <button type="button" class="network-segment active network-pill" data-network="base" onclick="selectNetwork('base', this)">Base</button>
-                <button type="button" class="network-segment network-pill" data-network="arbitrum" onclick="selectNetwork('arbitrum', this)">Arbitrum</button>
+                <button type="button" class="network-segment active network-pill" data-network="arbitrum" onclick="selectNetwork('arbitrum', this)">Arbitrum</button>
+                <button type="button" class="network-segment network-pill" data-network="base" onclick="selectNetwork('base', this)">Base</button>
                 <button type="button" class="network-segment network-pill" data-network="polygon" onclick="selectNetwork('polygon', this)">Polygon</button>
-                <input type="hidden" id="claimNetwork" value="base">
+                <input type="hidden" id="claimNetwork" value="arbitrum">
               </div>
             </div>
 
@@ -1446,7 +1512,7 @@
 
             <div class="summary-line-item">
               <span class="summary-label">Throughput</span>
-              <span class="summary-value cyan" id="summaryThroughput">300 RPS · 14 Chains · Zero Logs</span>
+              <span class="summary-value cyan" id="summaryThroughput">300 RPS · 15 Chains · Zero Logs</span>
             </div>
 
             <div class="summary-divider"></div>
@@ -1480,7 +1546,7 @@
             <div class="quiet-manual-content">
               <div class="wallet-box">
                 <div class="wallet-header">
-                  <span class="wallet-label">Receiving Address (Base/Arb/Pol)</span>
+                  <span class="wallet-label">Receiving Address (Arb/Base/Pol)</span>
                 </div>
                 <div class="wallet-row">
                   <span class="wallet-address" id="officialWallet">0x881C9c7D5bCAcb5fcEAfD12299756d4C38CCE20b</span>
@@ -1513,7 +1579,7 @@
               <span id="claimTierBadge" class="badge badge-emerald"></span>
             </div>
             <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">
-              Active across all 14 networks. Rate limit: <strong id="claimRps" style="color: #fff;"></strong>, Expires: <strong id="claimExpiry" style="color: #fff;"></strong>.
+              Active across all 15 networks. Rate limit: <strong id="claimRps" style="color: #fff;"></strong>, Expires: <strong id="claimExpiry" style="color: #fff;"></strong>.
             </p>
             <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.85rem;">
               <input type="text" id="mintedKeyDisplay" readonly style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; background: #000; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 0.55rem 0.75rem; border-radius: 6px;">
@@ -1528,7 +1594,7 @@
       </div>
     </header>
 
-    <!-- Supported Chains Section (Crisp 3-Column Grid, 15 Cards = 3x5 Rectangle) -->
+    <!-- Supported Chains Section (Crisp 3-Column Grid, 15 EVM Networks + Autonomous USDC Rail) -->
     <div id="networks" class="section-header">
       <div class="section-title">PROTECTED CONSENSUS NETWORKS</div>
       <div class="section-desc">Stateless, zero-log public endpoints protected by continuous 200ms consensus drift sentinels.</div>
@@ -1556,6 +1622,18 @@
         <div class="chain-url-row">
           <span class="chain-url-text">rpc.driftguard.live/nova</span>
           <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/nova', this)">Copy</button>
+        </div>
+      </div>
+
+      <!-- 3: Robinhood Chain -->
+      <div class="chain-card">
+        <div class="chain-header">
+          <span class="chain-name">Robinhood Chain</span>
+          <span class="chain-id-pill">ID 4663</span>
+        </div>
+        <div class="chain-url-row">
+          <span class="chain-url-text">rpc.driftguard.live/robinhood</span>
+          <button class="chain-copy-btn" onclick="copyChainUrl('https://rpc.driftguard.live/robinhood', this)">Copy</button>
         </div>
       </div>
 
@@ -1703,11 +1781,11 @@
         </div>
       </div>
 
-      <!-- 15: Autonomous USDC Rail (Base USDC) - Completes the 3x5 Grid -->
+      <!-- 16: Autonomous USDC Rail (Arbitrum One USDC) -->
       <div class="chain-card" style="border-color: rgba(139, 92, 246, 0.35); background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.08), transparent 70%), var(--card-bg);">
         <div class="chain-header">
           <span class="chain-name" style="color: #D8B4FE;">Autonomous USDC Rail</span>
-          <span class="chain-id-pill" style="color: #C084FC; border-color: rgba(139, 92, 246, 0.25);">Base USDC</span>
+          <span class="chain-id-pill" style="color: #C084FC; border-color: rgba(139, 92, 246, 0.25);">Arbitrum One USDC</span>
         </div>
         <div class="chain-url-row" style="border-color: rgba(139, 92, 246, 0.2);">
           <span class="chain-url-text" style="color: #C084FC;">rpc.driftguard.live/v1/x402/mint</span>
@@ -1729,6 +1807,7 @@
         <button class="code-tab-btn active" onclick="switchTab(0)">Public Standard (curl)</button>
         <button class="code-tab-btn" onclick="switchTab(1)">Pro Dedicated (curl)</button>
         <button class="code-tab-btn" onclick="switchTab(2)">Autonomous HTTP 402 (M2M)</button>
+        <button class="code-tab-btn" onclick="switchTab(3)">Robinhood Chain (curl)</button>
       </div>
       
       <!-- Panel 0: Public -->
@@ -1739,13 +1818,13 @@ curl -X POST https://rpc.driftguard.live/arb \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
 
-# Query Base Mainnet Head
-curl -X POST https://rpc.driftguard.live/base \
+# Query Robinhood Chain Head (Chain ID 4663)
+curl -X POST https://rpc.driftguard.live/robinhood \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
 
-# Query Sonic Mainnet Head
-curl -X POST https://rpc.driftguard.live/sonic \
+# Query Base Mainnet Head
+curl -X POST https://rpc.driftguard.live/base \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'</code></pre>
       </div>
@@ -1776,13 +1855,32 @@ curl -X POST https://rpc.driftguard.live/eth \
         <pre><code id="code-2"># Step 1: Autonomous AI Agent Requests HTTP 402 Payment Scheme (Returns HTTP 402 + PAYMENT-REQUIRED)
 curl -i -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day
 
-# Step 2: Agent signs atomic USDC payment ($1.00 on Base eip155:8453, Arbitrum, or Polygon)
+# Step 2: Agent signs atomic USDC payment ($1.00 on Arbitrum One eip155:42161, Base, or Polygon)
 # Step 3: Agent dispatches signed transaction with PAYMENT-SIGNATURE header:
 curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
   -H "PAYMENT-SIGNATURE: &lt;SIGNED_USDC_PAYLOAD&gt;" \
   -H "Content-Type: application/json"
 
-# Instant response: HTTP 200 with dedicated /v1/&lt;key&gt;/{slug} URLs across all 14 chains!</code></pre>
+# Instant response: HTTP 200 with dedicated /v1/&lt;key&gt;/{slug} URLs across all 15 chains!</code></pre>
+      </div>
+
+      <!-- Panel 3: Robinhood Chain -->
+      <div class="code-panel" id="panel-3">
+        <button class="code-copy-btn" onclick="copySnippet('code-3')">Copy</button>
+        <pre><code id="code-3"># Query Robinhood Chain (Chain ID 4663) Block Height via Free Public Gateway
+curl -X POST https://rpc.driftguard.live/robinhood \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
+
+# Verify Robinhood Chain ID (Returns 0x1237 = 4663)
+curl -X POST https://rpc.driftguard.live/robinhood \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}'
+
+# Execute Transactions via Dedicated Pro Key (300 RPS + eth_sendRawTransaction)
+curl -X POST https://rpc.driftguard.live/v1/YOUR_PRO_KEY/robinhood \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'</code></pre>
       </div>
     </div>
 
@@ -1809,7 +1907,9 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
 
     <footer>
       <div>&copy; 2026 DriftGuard. Engineered for resilient, zero-log DeFi execution.</div>
-      <div style="display: flex; gap: 1.25rem;">
+      <div style="display: flex; flex-wrap: wrap; gap: 1.25rem;">
+        <a href="https://driftguard.live" target="_blank" rel="noopener noreferrer">driftguard.live</a>
+        <a href="https://github.com/maskalfreeup-glitch/driftguard" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="/.well-known/x402.json">/.well-known/x402.json</a>
         <a href="/llms.txt">/llms.txt</a>
         <a href="/healthz">/healthz</a>
@@ -1845,9 +1945,36 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
       }, 2500);
     }
 
+    // Safe clipboard helper with execCommand fallback
+    async function writeClipboardText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // Fall through to textarea fallback
+        }
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+      return copied;
+    }
+
     // One-click copy for chain cards
     function copyChainUrl(url, btn) {
-      navigator.clipboard.writeText(url).then(() => {
+      writeClipboardText(url).then((ok) => {
+        if (!ok) return;
         const originalText = btn.innerText;
         btn.innerText = "Copied!";
         btn.classList.add('copied');
@@ -1862,29 +1989,21 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
     // Code snippet copy
     function copySnippet(id) {
       const code = document.getElementById(id).innerText;
-      navigator.clipboard.writeText(code).then(() => {
-        showToast("Snippet copied to clipboard!");
+      writeClipboardText(code).then((ok) => {
+        if (ok) showToast("Snippet copied to clipboard!");
       });
     }
 
     // Wallet address copy
     function copyWalletAddress() {
       const addr = document.getElementById('officialWallet').innerText;
-      navigator.clipboard.writeText(addr).then(() => {
-        showToast("Address Copied: " + addr);
+      writeClipboardText(addr).then((ok) => {
+        if (ok) showToast("Address Copied: " + addr);
       });
     }
 
     // Canonical Native USDC configurations for 1-Click Browser Wallet Checkout
     const USDC_CONFIG = {
-      base: {
-        chainId: '0x2105',
-        chainName: 'Base Mainnet',
-        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-        rpcUrls: ['https://rpc.driftguard.live/base'],
-        blockExplorerUrls: ['https://basescan.org'],
-        usdcAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
-      },
       arbitrum: {
         chainId: '0xa4b1',
         chainName: 'Arbitrum One',
@@ -1892,6 +2011,14 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
         rpcUrls: ['https://rpc.driftguard.live/arb'],
         blockExplorerUrls: ['https://arbiscan.io'],
         usdcAddress: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831'
+      },
+      base: {
+        chainId: '0x2105',
+        chainName: 'Base Mainnet',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://rpc.driftguard.live/base'],
+        blockExplorerUrls: ['https://basescan.org'],
+        usdcAddress: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
       },
       polygon: {
         chainId: '0x89',
@@ -1923,7 +2050,7 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
       if (totalDue) totalDue.innerText = `$${amount} USDC`;
 
       const throughput = document.getElementById('summaryThroughput');
-      if (throughput) throughput.innerText = `${rps} · 14 Chains · Zero Logs`;
+      if (throughput) throughput.innerText = `${rps} · 15 Chains · Zero Logs`;
 
       // Update Primary Web3 Button text
       const web3BtnText = document.getElementById('web3BtnText');
@@ -2140,13 +2267,13 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
         }
       }
 
-      const networkKey = document.getElementById('claimNetwork')?.value || 'base';
+      const networkKey = document.getElementById('claimNetwork')?.value || 'arbitrum';
       const moonpayCurrencies = {
-        base: 'usdc_base',
         arbitrum: 'usdc_arbitrum',
+        base: 'usdc_base',
         polygon: 'usdc_polygon'
       };
-      const currencyCode = moonpayCurrencies[networkKey] || 'usdc_base';
+      const currencyCode = moonpayCurrencies[networkKey] || 'usdc_arbitrum';
       const amount = '25';
 
       if (statusDiv) {
@@ -2186,15 +2313,6 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
       statusDiv.style.display = "block";
       statusDiv.innerText = "Verifying on-chain receipt & minting key...";
       if (resultDiv) resultDiv.style.display = "none";
-
-      await executeClaim(network, txHash);
-    }
-
-      claimBtn.disabled = true;
-      claimBtn.innerText = "Verifying On-Chain Receipt...";
-      statusDiv.className = "form-status";
-      statusDiv.style.display = "none";
-      resultDiv.style.display = "none";
 
       await executeClaim(network, txHash);
     }
@@ -2243,8 +2361,8 @@ curl -X POST https://rpc.driftguard.live/v1/x402/mint?tier=day \
     // Copy Minted Key
     function copyMintedKey() {
       const keyVal = document.getElementById('mintedKeyDisplay').value;
-      navigator.clipboard.writeText(keyVal).then(() => {
-        showToast("Pro API key copied to clipboard!");
+      writeClipboardText(keyVal).then((ok) => {
+        if (ok) showToast("Pro API key copied to clipboard!");
       });
     }
   </script>
